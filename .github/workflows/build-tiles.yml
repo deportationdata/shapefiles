@@ -18,6 +18,7 @@ on:
     branches: [main]
     paths:
       - "data/*-sf.parquet"
+      - "!data/airports-cbp-sf.parquet"
       - "code/tiles.R"
       - ".github/workflows/build-tiles.yml"
 
