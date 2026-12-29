@@ -20,6 +20,9 @@ scripts=(
   places-county-subdivisions
   gnis-populated-places
   gnis-places-county-subdivisions
+  gsa-buildings
+  federal-real-property
+  military-installations
 )
 
 if [ "$#" -gt 0 ]; then
