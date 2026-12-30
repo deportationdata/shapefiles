@@ -1,0 +1,92 @@
+#!/usr/bin/env Rscript
+# The disputed areas inside data/countries-simplified-sf.parquet, as polygons to
+# hatch over it. Run countries-simplified.R and countries-disputes.R first: the
+# pieces are in the cache, and the names and notes are those of the lines.
+
+source("code/utils.R")
+
+MIN_PART_KM2 <- 200 # as in countries-simplified.R
+
+# Kashmir has no line around it in State's borders; areas is Natural Earth's BRK_NAME
+kashmir <- tribble(
+  ~geoid, ~name, ~areas, ~note,
+  "IND", "Kashmir: administered by India", "Jammu and Kashmir",
+  "Claimed by Pakistan; the United States considers the whole region in dispute",
+  "PAK", "Kashmir: administered by Pakistan", c("Azad Kashmir", "Gilgit-Baltistan"),
+  "Claimed by India; the United States considers the whole region in dispute"
+)
+
+sf_use_s2(FALSE)
+cache <- path.expand(rappdirs::user_cache_dir("us-shapefiles"))
+pieces <- st_read(file.path(cache, "countries-simplified-pieces.parquet"), quiet = TRUE)
+countries_simplified <- st_read("data/countries-simplified-sf.parquet", quiet = TRUE)
+
+natural_earth <- st_make_valid(st_read(
+  file.path(cache, "ne_10m_admin_0_disputed_areas-v5.1.2.geojson"),
+  quiet = TRUE
+))
+notes <- st_read("data/countries-disputes-sf.parquet", quiet = TRUE) |>
+  st_drop_geometry() |>
+  filter(name != "Kashmir: Line of Control") |>
+  bind_rows(select(kashmir, geoid, name, note))
+
+# the islands northeast of Hokkaido (Bulletin 32)
+japan <- countries_simplified |>
+  filter(geoid == "JPN") |>
+  st_cast("POLYGON", warn = FALSE)
+japan_xy <- suppressWarnings(st_coordinates(st_centroid(st_geometry(japan))))
+northern_islands <- japan[japan_xy[, 1] > 145.3 & japan_xy[, 2] > 43.6, ]
+
+disputed_parts <- bind_rows(
+  pieces |>
+    filter(!is.na(piece)) |>
+    st_cast("POLYGON", warn = FALSE) |>
+    mutate(km2 = as.numeric(st_area(st_transform(geometry, 6933))) / 1e6) |>
+    filter(km2 >= MIN_PART_KM2) |>
+    select(name = piece),
+  countries_simplified |>
+    filter(geoid %in% c("XQO", "XSQ", "XQN")) |>
+    select(geoid) |>
+    inner_join(select(notes, geoid, name), by = "geoid") |>
+    select(name),
+  northern_islands |>
+    transmute(name = notes$name[notes$geoid == "JPN"]),
+  kashmir |>
+    mutate(geometry = do.call(c, map2(geoid, areas, \(g, a) {
+      suppressMessages(st_intersection(
+        st_geometry(filter(countries_simplified, geoid == g)),
+        st_union(st_geometry(filter(natural_earth, BRK_NAME %in% a)))
+      ))
+    }))) |>
+    st_as_sf(crs = 4326) |>
+    select(name)
+)
+
+countries_disputed_areas <- disputed_parts |>
+  group_by(name) |>
+  summarize(geometry = suppressMessages(st_union(geometry))) |>
+  st_cast("MULTIPOLYGON") |>
+  left_join(notes, by = "name") |>
+  select(geoid, name, note, geometry) |>
+  arrange(match(name, notes$name))
+
+stopifnot(
+  nrow(countries_disputed_areas) == nrow(notes),
+  !anyNA(countries_disputed_areas$geoid),
+  !any(st_is_empty(countries_disputed_areas)),
+  all(st_is_valid(countries_disputed_areas)),
+  st_crs(countries_disputed_areas) == st_crs(4326),
+  nrow(northern_islands) >= 2
+)
+
+write_parquet <- function(x, dsn) {
+  sf::st_write(
+    x,
+    dsn = dsn,
+    driver = "Parquet",
+    layer_options = "USE_PARQUET_GEO_TYPES=ONLY",
+    delete_dsn = file.exists(dsn),
+    quiet = TRUE
+  )
+}
+write_parquet(countries_disputed_areas, "data/countries-disputed-areas-sf.parquet")

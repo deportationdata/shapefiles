@@ -16,6 +16,8 @@ scripts=(
   nationwide
   countries
   countries-simplified
+  countries-disputes
+  countries-disputed-areas
   census-closing-lines
   border-zones
   airports-cbp
