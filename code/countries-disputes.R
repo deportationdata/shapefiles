@@ -8,7 +8,7 @@ source("code/utils.R")
 MIN_PART_KM2 <- 200 # as in countries-simplified.R
 
 territories <- tribble(
-  ~name, ~geoid, ~note,
+  ~name, ~country_code, ~note,
   "Western Sahara", "MAR",
   "Claimed by Morocco and by the Polisario Front; the United States recognizes Morocco's claim",
   "Somaliland", "SOM", "Self-governing; claimed by Somalia",
@@ -20,7 +20,7 @@ territories <- tribble(
 )
 
 disputed_areas <- tribble(
-  ~geoid, ~name, ~note,
+  ~country_code, ~name, ~note,
   "XQO", "Aksai Chin", "Administered by China; claimed by India",
   "XSQ", "Siachen", "Claimed by India and by Pakistan",
   "XQN", "Abyei", "Claimed by Sudan and by South Sudan"
@@ -33,7 +33,7 @@ pieces <- st_read(file.path(cache, "countries-simplified-pieces.parquet"), quiet
   st_cast("MULTIPOLYGON") |>
   st_cast("POLYGON", warn = FALSE) |>
   mutate(km2 = as.numeric(st_area(st_transform(geometry, 6933))) / 1e6) |>
-  group_by(geoid) |>
+  group_by(country_code) |>
   filter(km2 >= MIN_PART_KM2 | km2 == max(km2)) |>
   ungroup()
 countries_simplified <- st_read("data/countries-simplified-sf.parquet", quiet = TRUE)
@@ -49,19 +49,19 @@ shared_border <- function(a, b) {
   stopifnot(length(x) == 1, !st_is_empty(x))
   st_line_merge(st_cast(x, "MULTILINESTRING"))
 }
-piece <- function(geoid, name = NA) {
-  st_geometry(pieces)[pieces$geoid == geoid & pieces$piece %in% name]
+piece <- function(country_code, name = NA) {
+  st_geometry(pieces)[pieces$country_code == country_code & pieces$piece %in% name]
 }
 
 territory_lines <- territories |>
-  mutate(geometry = do.call(c, map2(geoid, name, \(g, n) {
+  mutate(geometry = do.call(c, map2(country_code, name, \(g, n) {
     shared_border(piece(g, n), piece(g))
   }))) |>
-  select(geoid, name, note, geometry)
+  select(country_code, name, note, geometry)
 
 # State's Bulletin 23 ends the international boundary at 32 47' 20" N
 line_of_control <- tibble(
-  geoid = "IND",
+  country_code = "IND",
   name = "Kashmir: Line of Control",
   note = "Divides the parts of Kashmir administered by India and by Pakistan; the United States considers the whole region in dispute",
   geometry = shared_border(piece("IND"), piece("PAK")) |>
@@ -75,18 +75,18 @@ outline <- function(x) st_cast(st_boundary(st_union(x)), "MULTILINESTRING")
 
 # the islands northeast of Hokkaido (Bulletin 32)
 japan <- countries_simplified |>
-  filter(geoid == "JPN") |>
+  filter(country_code == "JPN") |>
   st_cast("POLYGON", warn = FALSE)
 japan_xy <- suppressWarnings(st_coordinates(st_centroid(st_geometry(japan))))
 northern_islands <- japan[japan_xy[, 1] > 145.3 & japan_xy[, 2] > 43.6, ]
 
 area_lines <- bind_rows(
   disputed_areas |>
-    mutate(geometry = do.call(c, map(geoid, \(g) {
-      outline(filter(countries_simplified, geoid == g))
+    mutate(geometry = do.call(c, map(country_code, \(g) {
+      outline(filter(countries_simplified, country_code == g))
     }))),
   tibble(
-    geoid = "JPN",
+    country_code = "JPN",
     name = "Etorofu, Kunashiri, Shikotan and the Habomai Islets",
     note = "Occupied by the Soviet Union in 1945, administered by Russia, claimed by Japan; the United States recognizes them as Japan's",
     geometry = outline(northern_islands)

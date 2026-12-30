@@ -119,7 +119,7 @@ neighbors <- c(country("CAN"), country("MEX"))
 # The land border is the runs of points that the State Department's polygons
 # (code/countries.R) share, except along Portland Canal, where they do not meet
 points_of <- function(code) {
-  st_coordinates(st_geometry(countries)[countries$geoid == code])
+  st_coordinates(st_geometry(countries)[countries$country_code == code])
 }
 countries <- st_read("data/countries-sf.parquet", quiet = TRUE)
 ours <- points_of("USA")

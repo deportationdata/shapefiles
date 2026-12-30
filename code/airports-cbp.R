@@ -1,12 +1,11 @@
 #!/usr/bin/env Rscript
 # Civilian airports on CBP's list of general aviation airports or named in the
-# customs and immigration regulations. geoid is the FAA's identifier.
+# customs and immigration regulations. airport_code is the FAA's identifier.
 
 source("code/utils.R")
 source("code/faa-airports.R")
 
 list_url <- "https://www.cbp.gov/travel/general-aviation-processing/general-aviation-airports"
-sheets_url <- "https://www.cbp.gov/newsroom/publications/general-aviation-airport-fact-sheets"
 ecfr_url <- "https://www.ecfr.gov/api/versioner/v1/versions/"
 
 # cbp.gov refuses requests without a browser's user agent
@@ -27,31 +26,10 @@ codes <-
   str_squish() |>
   unique()
 
-fact_sheet_links <- function(page) {
-  get_page(sheets_url, query = list(page = page)) |>
-    str_extract_all('(?<=href=")[^"]+\\.pdf') |>
-    pluck(1) |>
-    unique()
-}
-links <- character()
-page <- 0
-repeat {
-  found <- fact_sheet_links(page)
-  if (length(found) == 0) {
-    break
-  }
-  links <- union(links, found)
-  page <- page + 1
-}
-fact_sheets <-
-  tibble(fact_sheet = str_c("https://www.cbp.gov", links)) |>
-  mutate(code = str_to_upper(str_extract(basename(fact_sheet), "^[A-Za-z0-9]{4}"))) |>
-  distinct(code, .keep_all = TRUE)
-
 # airports the regulations name that are not on CBP's list; check them again, and
 # update the date, when a section is amended
 named <- tribble(
-  ~geoid, ~source,
+  ~airport_code, ~source,
   "SMX", "19 CFR 122.15", # Santa Maria, CA
   "SNA", "19 CFR 122.15", # John Wayne, Santa Ana, CA
   "TLH", "19 CFR 122.15", # Tallahassee, FL
@@ -94,15 +72,15 @@ recode <- c(
 # seaplane bases the FAA's current data lacks or, for Shagawa, puts mid-lake;
 # all but Rouses Point are placed from aerial images
 seaplane <- tribble(
-  ~geoid, ~name, ~city, ~stusps, ~longitude, ~latitude,
+  ~airport_code, ~name, ~city, ~stusps, ~longitude, ~latitude,
   "K21", "Rouses Point", "Rouses Point", "NY", -73.363467, 44.991706, # FAA data, June 2022
   "ME8", "Vanceboro", "Vanceboro", "ME", -67.425480, 45.570930, # public boat landing, Water Street (CBP fact sheet)
   "6MY8", "Shagawa", "Ely", "MN", -91.883600, 47.904130, # Forest Service dock
   "75Y", "Warroad", "Warroad", "MN", -95.300070, 48.905530 # approximate: public dock at the harbor mouth
 )
-stopifnot("the FAA now has a seaplane base placed by hand" = !any(c("K21", "ME8", "75Y") %in% faa$geoid))
+stopifnot("the FAA now has a seaplane base placed by hand" = !any(c("K21", "ME8", "75Y") %in% faa$airport_code))
 faa <-
-  anti_join(faa, seaplane, by = "geoid") |>
+  anti_join(faa, seaplane, by = "airport_code") |>
   bind_rows(mutate(seaplane, military = FALSE, private = FALSE))
 
 # Hickam, an Air Force base on Honolulu's runways
@@ -112,38 +90,35 @@ not_in_faa <- "PHWR"
 listed <-
   tibble(code = setdiff(codes, not_in_faa)) |>
   mutate(
-    geoid = coalesce(
+    airport_code = coalesce(
       unname(recode[code]),
-      faa$geoid[match(code, faa$icao)],
-      faa$geoid[match(str_remove(code, "^[KP]"), faa$geoid)],
-      faa$geoid[match(code, faa$geoid)]
+      faa$airport_code[match(code, faa$icao)],
+      faa$airport_code[match(str_remove(code, "^[KP]"), faa$airport_code)],
+      faa$airport_code[match(code, faa$airport_code)]
     ),
     source = "CBP list"
   )
-stopifnot(!anyNA(listed$geoid))
+stopifnot(!anyNA(listed$airport_code))
 
 airports_cbp_sf <-
   listed |>
-  bind_rows(anti_join(named, listed, by = "geoid")) |>
-  left_join(fact_sheets, by = "code", na_matches = "never") |>
-  inner_join(faa, by = "geoid") |>
+  bind_rows(anti_join(named, listed, by = "airport_code")) |>
+  inner_join(faa, by = "airport_code") |>
   filter(!military) |>
-  arrange(geoid)
+  arrange(airport_code)
 
 stopifnot(
   length(codes) >= 350,
-  nrow(fact_sheets) >= 250,
-  named$geoid %in% faa$geoid,
-  setequal(filter(airports_cbp_sf, private)$geoid, c("NUQ", "4MN2")), # else a wrong match
-  !anyDuplicated(airports_cbp_sf$geoid),
-  all(setdiff(fact_sheets$code, c("EINN", not_in_faa)) %in% listed$code), # EINN is Shannon, Ireland
+  named$airport_code %in% faa$airport_code,
+  setequal(filter(airports_cbp_sf, private)$airport_code, c("NUQ", "4MN2")), # else a wrong match
+  !anyDuplicated(airports_cbp_sf$airport_code),
   all(airports_cbp_sf$stusps %in% state_codes),
-  all(c("JFK", "LAX", "ORD", "ATL", "SJU", "SAN", "LAS", "GUM", "GSN") %in% airports_cbp_sf$geoid)
+  all(c("JFK", "LAX", "ORD", "ATL", "SJU", "SAN", "LAS", "GUM", "GSN") %in% airports_cbp_sf$airport_code)
 )
 
 airports_cbp_sf <-
   airports_cbp_sf |>
-  select(geoid, icao, name, city, stusps, source, fact_sheet, longitude, latitude) |>
+  select(airport_code, icao, name, city, stusps, source, longitude, latitude) |>
   st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
 stopifnot(!any(st_is_empty(airports_cbp_sf)))
 

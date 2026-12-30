@@ -23,7 +23,7 @@ if (!file.exists(ne_file)) {
 
 # areas is Natural Earth's BRK_NAME
 territories <- tribble(
-  ~name, ~geoid, ~areas,
+  ~name, ~country_code, ~areas,
   "Western Sahara", "MAR", "W. Sahara",
   "Somaliland", "SOM", "Somaliland",
   "Northern Cyprus", "CYP", "N. Cyprus",
@@ -42,7 +42,7 @@ natural_earth <- st_make_valid(st_read(ne_file, quiet = TRUE))
 pieces <- mutate(countries, piece = NA_character_)
 for (i in seq_len(nrow(territories))) {
   t <- territories[i, ]
-  whole <- which(pieces$geoid == t$geoid & is.na(pieces$piece))
+  whole <- which(pieces$country_code == t$country_code & is.na(pieces$piece))
   stopifnot(length(whole) == 1)
   country <- st_geometry(pieces[whole, ])
   area <- st_union(st_geometry(filter(natural_earth, BRK_NAME == t$areas)))
@@ -85,7 +85,7 @@ countries_simplified <- pieces |>
   st_cast("MULTIPOLYGON") |> # a mixed column casts to its first part alone
   st_cast("POLYGON", warn = FALSE) |>
   mutate(km2 = as.numeric(st_area(st_transform(geometry, 6933))) / 1e6) |>
-  group_by(geoid) |>
+  group_by(country_code) |>
   filter(km2 >= MIN_PART_KM2 | km2 == max(km2)) |>
   summarize(
     name = first(name),
@@ -94,11 +94,11 @@ countries_simplified <- pieces |>
     .groups = "drop"
   ) |>
   st_cast("MULTIPOLYGON") |>
-  arrange(geoid)
+  arrange(country_code)
 
 stopifnot(
-  setequal(countries_simplified$geoid, countries$geoid),
-  !anyDuplicated(countries_simplified$geoid),
+  setequal(countries_simplified$country_code, countries$country_code),
+  !anyDuplicated(countries_simplified$country_code),
   !any(st_is_empty(countries_simplified)),
   all(st_is_valid(countries_simplified)),
   st_crs(countries_simplified) == st_crs(4326),

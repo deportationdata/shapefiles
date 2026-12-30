@@ -9,7 +9,7 @@ MIN_PART_KM2 <- 200 # as in countries-simplified.R
 
 # Kashmir has no line around it in State's borders; areas is Natural Earth's BRK_NAME
 kashmir <- tribble(
-  ~geoid, ~name, ~areas, ~note,
+  ~country_code, ~name, ~areas, ~note,
   "IND", "Kashmir: administered by India", "Jammu and Kashmir",
   "Claimed by Pakistan; the United States considers the whole region in dispute",
   "PAK", "Kashmir: administered by Pakistan", c("Azad Kashmir", "Gilgit-Baltistan"),
@@ -28,11 +28,11 @@ natural_earth <- st_make_valid(st_read(
 notes <- st_read("data/countries-disputes-sf.parquet", quiet = TRUE) |>
   st_drop_geometry() |>
   filter(name != "Kashmir: Line of Control") |>
-  bind_rows(select(kashmir, geoid, name, note))
+  bind_rows(select(kashmir, country_code, name, note))
 
 # the islands northeast of Hokkaido (Bulletin 32)
 japan <- countries_simplified |>
-  filter(geoid == "JPN") |>
+  filter(country_code == "JPN") |>
   st_cast("POLYGON", warn = FALSE)
 japan_xy <- suppressWarnings(st_coordinates(st_centroid(st_geometry(japan))))
 northern_islands <- japan[japan_xy[, 1] > 145.3 & japan_xy[, 2] > 43.6, ]
@@ -45,16 +45,16 @@ disputed_parts <- bind_rows(
     filter(km2 >= MIN_PART_KM2) |>
     select(name = piece),
   countries_simplified |>
-    filter(geoid %in% c("XQO", "XSQ", "XQN")) |>
-    select(geoid) |>
-    inner_join(select(notes, geoid, name), by = "geoid") |>
+    filter(country_code %in% c("XQO", "XSQ", "XQN")) |>
+    select(country_code) |>
+    inner_join(select(notes, country_code, name), by = "country_code") |>
     select(name),
   northern_islands |>
-    transmute(name = notes$name[notes$geoid == "JPN"]),
+    transmute(name = notes$name[notes$country_code == "JPN"]),
   kashmir |>
-    mutate(geometry = do.call(c, map2(geoid, areas, \(g, a) {
+    mutate(geometry = do.call(c, map2(country_code, areas, \(g, a) {
       suppressMessages(st_intersection(
-        st_geometry(filter(countries_simplified, geoid == g)),
+        st_geometry(filter(countries_simplified, country_code == g)),
         st_union(st_geometry(filter(natural_earth, BRK_NAME %in% a)))
       ))
     }))) |>
@@ -67,12 +67,12 @@ countries_disputed_areas <- disputed_parts |>
   summarize(geometry = suppressMessages(st_union(geometry))) |>
   st_cast("MULTIPOLYGON") |>
   left_join(notes, by = "name") |>
-  select(geoid, name, note, geometry) |>
+  select(country_code, name, note, geometry) |>
   arrange(match(name, notes$name))
 
 stopifnot(
   nrow(countries_disputed_areas) == nrow(notes),
-  !anyNA(countries_disputed_areas$geoid),
+  !anyNA(countries_disputed_areas$country_code),
   !any(st_is_empty(countries_disputed_areas)),
   all(st_is_valid(countries_disputed_areas)),
   st_crs(countries_disputed_areas) == st_crs(4326),

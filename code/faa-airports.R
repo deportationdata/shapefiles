@@ -15,7 +15,7 @@ if (!file.exists(faa_zip)) {
 faa <-
   read_csv(unz(faa_zip, "APT_BASE.csv"), col_types = cols(.default = "c")) |>
   transmute(
-    geoid = ARPT_ID,
+    airport_code = ARPT_ID,
     icao = ICAO_ID,
     name = str_to_title(ARPT_NAME),
     city = str_to_title(CITY),

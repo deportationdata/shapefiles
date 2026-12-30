@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Countries, dependencies and areas of special sovereignty (geoid, name,
+# Countries, dependencies and areas of special sovereignty (country_code, name,
 # status) from the State Department's World Polygons (the LSIB polygons):
 # from State's lists of Independent States and of Dependencies and
 # Areas of Special Sovereignty.
@@ -50,7 +50,7 @@ countries_sf <-
   # a code can span several polygons (Spain and the Canaries, Sudan and the
   # Hala'ib Triangle, the Caribbean Netherlands, one dispute code over
   # several areas) - convert to one feature per code, named from State's list
-  group_by(geoid = GENC_3) |>
+  group_by(country_code = GENC_3) |>
   summarize(
     name = first(na.omit(c(DOS_Short, GENC_Short))),
     genc_name = first(na.omit(GENC_Short)),
@@ -62,13 +62,13 @@ countries_sf <-
   group_by(name) |>
   mutate(name = if (n() > 1) genc_name else name) |>
   ungroup() |>
-  select(geoid, name, status, geometry) |>
+  select(country_code, name, status, geometry) |>
   st_cast("MULTIPOLYGON") |>
-  arrange(geoid)
+  arrange(country_code)
 
 stopifnot(
-  !anyNA(countries_sf$geoid),
-  !anyDuplicated(countries_sf$geoid),
+  !anyNA(countries_sf$country_code),
+  !anyDuplicated(countries_sf$country_code),
   !any(st_is_empty(countries_sf)),
   st_crs(countries_sf) == st_crs(4326),
   !anyDuplicated(countries_sf$name),

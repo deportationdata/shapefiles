@@ -7,7 +7,8 @@ source("code/utils.R")
 OUT_DIR <- "tiles"
 MIN_ZOOM <- 2
 
-# `cols` ride the tiles as string properties, geoid as the feature id. With
+# `cols` ride the tiles as string properties, the first as the feature id:
+# geoid, the Census identifier, or for countries country_code. With
 # `pixel_rule`, a feature enters at the zoom where it first covers a pixel.
 LEVELS <- list(
   nationwide = list(
@@ -17,7 +18,7 @@ LEVELS <- list(
   ),
   countries = list(
     file = "countries-sf.parquet",
-    cols = c("geoid", "name"),
+    cols = c("country_code", "name"),
     maxzoom = 10
   ),
   states = list(
@@ -85,7 +86,7 @@ zoom_filter <- function(minzoom) {
 }
 
 # Oversize tiles drop their smallest features rather than merge neighbours
-# under one id, which a map keyed on geoid would mislabel.
+# under one id, which a map keyed on that id would mislabel.
 run_tippecanoe <- function(input, out, level, spec) {
   args <- c(
     "-o",
@@ -142,8 +143,8 @@ for (level in levels) {
     select(all_of(spec$cols)) |>
     mutate(across(all_of(spec$cols), as.character))
   stopifnot(
-    !anyDuplicated(x$geoid),
-    !anyNA(x$geoid),
+    !anyDuplicated(x[[spec$cols[1]]]),
+    !anyNA(x[[spec$cols[1]]]),
     !any(st_is_empty(x)),
     all(abs(st_bbox(x)) <= c(180, 90, 180, 90))
   )
