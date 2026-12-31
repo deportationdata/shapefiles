@@ -9,13 +9,15 @@ OUT_DIR <- "tiles"
 # `cols` ride the tiles as string properties, the first `key` of them the
 # feature's id: geoid, the Census identifier, or for countries country_code.
 # World maps open below zoom 2, so the countries' levels start at 0. With
-# `pixel_rule`, a feature enters at the zoom where it first covers a pixel.
+# `pixel_rule`, a feature enters at the zoom where it first covers a pixel; a
+# file with a `minzoom` column of its own says where each feature enters.
 LEVELS <- tribble(
   ~level                     , ~file                                   , ~cols                                                    , ~key , ~minzoom , ~maxzoom , ~pixel_rule , ~max_bytes ,
   "nationwide"               , "nationwide-sf.parquet"                 , c("geoid", "name")                                       ,    1 ,        2 ,        8 , FALSE       , NA         ,
   "countries"                , "countries-sf.parquet"                  , c("country_code", "name")                                ,    1 ,        0 ,       10 , FALSE       , NA         ,
   "countries_disputes"       , "countries-disputes-sf.parquet"         , c("name", "country_code", "note")                        ,    1 ,        0 ,       10 , FALSE       , NA         ,
   "countries_disputed_areas" , "countries-disputed-areas-sf.parquet"   , c("name", "country_code", "note")                        ,    1 ,        0 ,       10 , FALSE       , NA         ,
+  "countries_disputed_hatch" , "countries-disputed-hatch-sf.parquet"   , c("level")                                               ,    1 ,        0 ,        6 , FALSE       , NA         ,
   "states"                   , "states-sf.parquet"                     , c("geoid", "stusps", "name")                             ,    1 ,        2 ,       10 , FALSE       , NA         ,
   "counties"                 , "counties-sf.parquet"                   , c("geoid", "stusps", "name")                             ,    1 ,        2 ,       10 , FALSE       , NA         ,
   "cbsas"                    , "cbsas-sf.parquet"                      , c("geoid", "name", "lsad")                               ,    1 ,        2 ,       10 , FALSE       , NA         ,
@@ -91,7 +93,7 @@ build_level <- function(
 ) {
   x <-
     st_read(file.path("data", file), quiet = TRUE) |>
-    select(all_of(cols)) |>
+    select(all_of(cols), any_of("minzoom")) |>
     mutate(across(all_of(cols), as.character))
   id <- select(st_drop_geometry(x), all_of(head(cols, key)))
   stopifnot(
@@ -103,6 +105,7 @@ build_level <- function(
   if (pixel_rule) {
     x <- mutate(x, minzoom = pixel_minzoom(x, minzoom, maxzoom))
   }
+  gated <- "minzoom" %in% names(x)
   input <- file.path(tempdir(), glue("{level}.geojsons"))
   unlink(input)
   st_write(x, input, driver = "GeoJSONSeq", quiet = TRUE)
@@ -122,7 +125,7 @@ build_level <- function(
     "--drop-smallest-as-needed",
     # points are otherwise thinned below the top zoom
     if (all(st_geometry_type(x) == "POINT")) "-r1",
-    if (pixel_rule) c("-j", shQuote(zoom_filter(pull(x, minzoom)))),
+    if (gated) c("-j", shQuote(zoom_filter(pull(x, minzoom)))),
     if (!is.na(max_bytes)) sprintf("-M%d", max_bytes),
     "-q",
     input

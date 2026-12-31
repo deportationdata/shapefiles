@@ -17,6 +17,7 @@ scripts=(
   countries
   countries-disputes
   countries-disputed-areas
+  countries-disputed-hatch
   census-closing-lines
   border-zones
   airports-cbp
