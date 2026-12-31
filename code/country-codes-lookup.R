@@ -10,7 +10,6 @@ library(dplyr)
 library(tidyr)
 library(readr)
 library(stringr)
-library(arrow)
 
 source("code/functions/country_code.R")
 
@@ -18,35 +17,25 @@ repos <- Sys.getenv("DATA_REPOS", "..")
 
 # the country-name columns of each published file
 sources <- tribble(
-  ~system , ~file                                        , ~columns                                             ,
-  "ICE"   , "ice/data/arrests-latest.parquet"            , c("citizenship_country", "departure_country")        ,
-  "ICE"   , "ice/data/detainers-latest.parquet"          , c("birth_country", "citizenship_country", "departure_country") ,
-  "ICE"   , "ice/data/detention-stints-latest.parquet"   , c("citizenship_country", "departure_country")        ,
-  "ICE"   , "ice/data/ice-detentions-2012-2023.feather"  , "departure_country"                                  ,
-  "ICE"   , "ice/data/ice-removals-2012-2023.feather"    , c("birth_country", "citizenship_country", "departure_country") ,
-  "EOIR"  , "eoir/data/cases.parquet"                    , c("nationality", "deported_1", "deported_2")         ,
-  "USCIS" , "uscis/data/tps-latest.parquet"              , "ben_country_of_birth"                               ,
-  "USCIS" , "uscis/data/daca-latest.parquet"             , "ben_country_of_birth"                               ,
-  "USCIS" , "uscis/data/i821_radp_public.parquet"        , "country"
+  ~system , ~file                                      , ~columns                                                       ,
+  "ICE"   , "ice/data/arrests-latest.parquet"          , c("citizenship_country", "departure_country")                  ,
+  "ICE"   , "ice/data/detainers-latest.parquet"        , c("birth_country", "citizenship_country", "departure_country") ,
+  "ICE"   , "ice/data/detention-stints-latest.parquet" , c("citizenship_country", "departure_country")                  ,
+  "EOIR"  , "eoir/data/cases.parquet"                  , c("nationality", "deported_1", "deported_2")                   ,
+  "USCIS" , "uscis/data/tps-latest.parquet"            , "ben_country_of_birth"                                         ,
+  "USCIS" , "uscis/data/daca-latest.parquet"           , "ben_country_of_birth"                                         ,
+  "USCIS" , "uscis/data/i821_radp_public.parquet"      , "country"
 )
 
-count_names <- function(system, file, columns) {
-  path <- file.path(repos, file)
-  tbl <- if (str_ends(file, "feather")) {
-    read_feather(path, col_select = all_of(columns))
-  } else {
-    read_parquet(path, col_select = all_of(columns))
-  }
-  tbl |>
-    mutate(across(everything(), as.character)) |>
-    pivot_longer(everything(), names_to = "column", values_to = "name") |>
-    filter(!is.na(name)) |>
-    mutate(system = system, name = toupper(trimws(name))) |>
-    count(system, name)
-}
-
 names_df <-
-  purrr::pmap(sources, count_names) |>
+  purrr::pmap(sources, \(system, file, columns) {
+    arrow::read_parquet(file.path(repos, file), col_select = all_of(columns)) |>
+      mutate(across(everything(), as.character)) |>
+      pivot_longer(everything(), names_to = "column", values_to = "name") |>
+      filter(!is.na(name)) |>
+      mutate(system = system, name = toupper(trimws(name))) |>
+      count(system, name)
+  }) |>
   bind_rows() |>
   summarize(n = sum(n), .by = c(system, name)) |>
   pivot_wider(
@@ -62,7 +51,10 @@ override_rules <-
   unnest(name)
 
 countries <-
-  read_parquet("data/countries-sf.parquet", col_select = c("country_code", "name")) |>
+  arrow::read_parquet(
+    "data/countries-sf.parquet",
+    col_select = c("country_code", "name")
+  ) |>
   rename(code = country_code, coded_as = name)
 
 lookup <-
@@ -84,7 +76,7 @@ lookup <-
 stopifnot(
   !anyDuplicated(lookup$name),
   # every code has a polygon
-  !anyNA(lookup$coded_as[!is.na(lookup$code)]),
+  !anyNA(filter(lookup, !is.na(code))$coded_as),
   # every blank is a decision
   !any(lookup$rule == "No rule yet")
 )

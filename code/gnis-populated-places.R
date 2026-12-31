@@ -15,7 +15,7 @@ gnis_zip <- str_c("inputs/DomesticNames_National_Text_", gnis_version, ".zip")
 
 gnis_pubdate <- function(zip) {
   xml <- read_file(unz(zip, "DomesticNames_National_Text.xml"))
-  str_match(xml, "<pubdate>(\\d{8})</pubdate>")[, 2]
+  str_extract(xml, "<pubdate>(\\d{8})</pubdate>", group = 1)
 }
 
 if (!file.exists(gnis_zip)) {
@@ -53,7 +53,7 @@ state_lookup <- tibble(
 
 # GNIS coordinate errors that put a place at sea, abroad or in the wrong town;
 # each line cites the evidence for the corrected position
-gnis_fixes <- tibble::tribble(
+gnis_fixes <- tribble(
   ~feature_id , ~lat        , ~long        ,
   "1389333"   , -14.2706462 , -170.5695747 , # Utumea AS: longitude sign flipped; lands in Utumea East village (55 people, 2020 Census)
   "1940942"   ,  13.52103   ,  144.82259   , # Liguan Terrace GU: GNIS has it 9 km N at Ritidian Point; GeoNames/Mapcarta position, in Liguan CDP

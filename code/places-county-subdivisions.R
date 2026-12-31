@@ -33,8 +33,8 @@ active_township_classfp <- c("T1", "T5")
 
 # A consolidated government's old city joins its "(balance)" place as one cell.
 consolidated_merges <- tribble(
-  ~geoid,    ~merged_into,
-  "2148000", "2148006" # Louisville city into Louisville/Jefferson County metro
+  ~geoid    , ~merged_into ,
+  "2148000" , "2148006" # Louisville city into Louisville/Jefferson County metro
 )
 
 # A CDP in unorganized territory has no town to fold into, so it stays a cell.
@@ -253,7 +253,10 @@ fold_area <-
 # Blocks in no defined subdivision (code 00000) are left out.
 fold_pop <-
   blocks |>
-  semi_join(st_drop_geometry(fold_candidates), by = c("place_geoid" = "geoid")) |>
+  semi_join(
+    st_drop_geometry(fold_candidates),
+    by = c("place_geoid" = "geoid")
+  ) |>
   left_join(
     county_subdivisions |>
       as_tibble() |>
@@ -288,7 +291,9 @@ fold_choice <-
     by = "cell_geoid"
   ) |>
   left_join(
-    fold_candidates |> st_drop_geometry() |> select(geoid, stusps, is_cdp, place_name = name),
+    fold_candidates |>
+      st_drop_geometry() |>
+      select(geoid, stusps, is_cdp, place_name = name),
     by = "geoid"
   )
 
@@ -324,13 +329,22 @@ stopifnot(
   !anyDuplicated(consolidated_merges$geoid),
   !any(consolidated_merges$merged_into %in% consolidated_merges$geoid)
 )
-for (k in seq_len(nrow(consolidated_merges))) {
-  from <- place_cells$geoid == consolidated_merges$geoid[k]
-  into <- place_cells$geoid == consolidated_merges$merged_into[k]
-  st_geometry(place_cells)[into] <-
-    st_make_valid(st_union(st_geometry(place_cells)[from | into]))
-  place_cells <- place_cells[!from, ]
-}
+consolidated <-
+  place_cells |>
+  filter(geoid %in% unlist(consolidated_merges)) |>
+  left_join(consolidated_merges, by = "geoid") |>
+  group_by(geoid = coalesce(merged_into, geoid)) |>
+  summarize(geometry = st_make_valid(st_union(geometry)))
+place_cells <-
+  place_cells |>
+  anti_join(consolidated_merges, by = "geoid") |>
+  mutate(
+    geometry = replace(
+      geometry,
+      match(pull(consolidated, geoid), geoid),
+      st_geometry(consolidated)
+    )
+  )
 
 # prep step for below to avoid cross-state issues
 place_union <-
@@ -474,7 +488,8 @@ place_rows <-
       TRUE ~ folded_geoid
     ),
     rule = case_when(
-      geoid %in% merged_place_cells$geoid ~ "cell: merged across county line",
+      geoid %in%
+        pull(merged_place_cells, geoid) ~ "cell: merged across county line",
       cell_geoid == geoid ~ "cell",
       !is.na(merged_into) ~ "merged into consolidated government",
       stusps %in% county_cell_states ~ "folded into county equivalent",
@@ -716,8 +731,13 @@ unit_shares <-
     by = "cell_geoid"
   ) |>
   summarise(
-    cell_share = sum(weight[which(geoid == cell_geoid)]) / sum(weight),
-    county_share = sum(weight[which(county_geoid == cell_county)]) /
+    cell_share = sum(if_else(coalesce(geoid == cell_geoid, FALSE), weight, 0)) /
+      sum(weight),
+    county_share = sum(if_else(
+      coalesce(county_geoid == cell_county, FALSE),
+      weight,
+      0
+    )) /
       sum(weight),
     top_cell_share = max(cell_weight) / sum(weight),
     has_residents = first(has_residents),
@@ -861,11 +881,12 @@ stopifnot(
     xwalk$cell_geoid[xwalk$stusps %in% always_fold_states]
   ),
   "an island-territory cell is not a county or a Guam municipality" = all(
-    (xwalk$cell_level == if_else(
-      xwalk$stusps == "GU",
-      "county_subdivision",
-      "county"
-    ))[xwalk$stusps %in% always_fold_states]
+    (xwalk$cell_level ==
+      if_else(
+        xwalk$stusps == "GU",
+        "county_subdivision",
+        "county"
+      ))[xwalk$stusps %in% always_fold_states]
   )
 )
 

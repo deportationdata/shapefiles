@@ -21,7 +21,10 @@ utf8_literal <- function(x) {
 
 # A cached download, fetched again after `days`
 fresh <- function(url, file, days = 90) {
-  if (!file.exists(file) || difftime(Sys.time(), file.mtime(file), units = "days") > days) {
+  if (
+    !file.exists(file) ||
+      difftime(Sys.time(), file.mtime(file), units = "days") > days
+  ) {
     dir.create(dirname(file), showWarnings = FALSE, recursive = TRUE)
     download.file(url, file, mode = "wb", quiet = TRUE)
   }

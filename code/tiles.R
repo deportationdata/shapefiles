@@ -1,75 +1,46 @@
 #!/usr/bin/env Rscript
-# PMTiles of each polygon level, cut by tippecanoe (brew install tippecanoe)
+# PMTiles of each level a map draws, cut by tippecanoe (brew install tippecanoe)
 # from data/ and uploaded to R2 by .github/workflows/build-tiles.yml.
 
 source("code/utils.R")
 
 OUT_DIR <- "tiles"
-MIN_ZOOM <- 2
 
-# `cols` ride the tiles as string properties, the first as the feature id:
-# geoid, the Census identifier, or for countries country_code. With
+# `cols` ride the tiles as string properties, the first `key` of them the
+# feature's id: geoid, the Census identifier, or for countries country_code.
+# World maps open below zoom 2, so the countries' levels start at 0. With
 # `pixel_rule`, a feature enters at the zoom where it first covers a pixel.
-LEVELS <- list(
-  nationwide = list(
-    file = "nationwide-sf.parquet",
-    cols = c("geoid", "name"),
-    maxzoom = 8
-  ),
-  countries = list(
-    file = "countries-sf.parquet",
-    cols = c("country_code", "name"),
-    maxzoom = 10
-  ),
-  states = list(
-    file = "states-sf.parquet",
-    cols = c("geoid", "stusps", "name"),
-    maxzoom = 10
-  ),
-  counties = list(
-    file = "counties-sf.parquet",
-    cols = c("geoid", "stusps", "name"),
-    maxzoom = 10
-  ),
-  cbsas = list(
-    file = "cbsas-sf.parquet",
-    cols = c("geoid", "name", "lsad"),
-    maxzoom = 10
-  ),
-  csas = list(
-    file = "csas-sf.parquet",
-    cols = c("geoid", "name"),
-    maxzoom = 10
-  ),
-  metro_divisions = list(
-    file = "metro-divisions-sf.parquet",
-    cols = c("geoid", "name", "lsad"),
-    maxzoom = 10
-  ),
-  places = list(
-    file = "places-sf.parquet",
-    cols = c("geoid", "stusps", "name"),
-    maxzoom = 12,
-    pixel_rule = TRUE
-  ),
-  cells = list(
-    # Northeast tiles at z4-z5 reach ~0.93 MB; the 500 KB default drops a third
-    file = "places-county-subdivisions-sf.parquet",
-    cols = c("geoid", "short_name", "name"),
-    maxzoom = 12,
-    pixel_rule = TRUE,
-    max_bytes = 1e6
-  )
+LEVELS <- tribble(
+  ~level                     , ~file                                   , ~cols                                                    , ~key , ~minzoom , ~maxzoom , ~pixel_rule , ~max_bytes ,
+  "nationwide"               , "nationwide-sf.parquet"                 , c("geoid", "name")                                       ,    1 ,        2 ,        8 , FALSE       , NA         ,
+  "countries"                , "countries-sf.parquet"                  , c("country_code", "name")                                ,    1 ,        0 ,       10 , FALSE       , NA         ,
+  "countries_disputes"       , "countries-disputes-sf.parquet"         , c("name", "country_code", "note")                        ,    1 ,        0 ,       10 , FALSE       , NA         ,
+  "countries_disputed_areas" , "countries-disputed-areas-sf.parquet"   , c("name", "country_code", "note")                        ,    1 ,        0 ,       10 , FALSE       , NA         ,
+  "states"                   , "states-sf.parquet"                     , c("geoid", "stusps", "name")                             ,    1 ,        2 ,       10 , FALSE       , NA         ,
+  "counties"                 , "counties-sf.parquet"                   , c("geoid", "stusps", "name")                             ,    1 ,        2 ,       10 , FALSE       , NA         ,
+  "cbsas"                    , "cbsas-sf.parquet"                      , c("geoid", "name", "lsad")                               ,    1 ,        2 ,       10 , FALSE       , NA         ,
+  "csas"                     , "csas-sf.parquet"                       , c("geoid", "name")                                       ,    1 ,        2 ,       10 , FALSE       , NA         ,
+  "metro_divisions"          , "metro-divisions-sf.parquet"            , c("geoid", "name", "lsad")                               ,    1 ,        2 ,       10 , FALSE       , NA         ,
+  "places"                   , "places-sf.parquet"                     , c("geoid", "stusps", "name")                             ,    1 ,        2 ,       12 , TRUE        , NA         ,
+  # Northeast tiles at z4-z5 reach ~0.93 MB; the 500 KB default drops a third
+  "cells"                    , "places-county-subdivisions-sf.parquet" , c("geoid", "short_name", "name")                         ,    1 ,        2 ,       12 , TRUE        ,        1e6 ,
+  # a zone is one row on land and one on water
+  "border_zones"             , "border-zones-sf.parquet"               , c("zone", "water", "name")                               ,    2 ,        2 ,       10 , FALSE       , NA         ,
+  "border_zones_cbp"         , "border-zones-cbp-sf.parquet"           , c("zone", "water", "name")                               ,    2 ,        2 ,       10 , FALSE       , NA         ,
+  "airports_cbp"             , "airports-cbp-sf.parquet"               , c("airport_code", "name", "city", "stusps", "source")    ,    1 ,        2 ,       10 , FALSE       , NA
 )
 
 # The zoom at which a feature first covers a square CSS pixel: a MapLibre tile
 # is 512 px wide, so a pixel spans 40075 km * cos(lat) / (512 * 2^z).
-pixel_minzoom <- function(x, maxzoom) {
+pixel_minzoom <- function(x, minzoom, maxzoom) {
   area_km2 <- as.numeric(st_area(x)) / 1e6
-  centroid <- st_centroid(st_geometry(x), of_largest_polygon = TRUE)
-  lat <- st_coordinates(centroid)[, 2]
+  lat <-
+    st_centroid(st_geometry(x), of_largest_polygon = TRUE) |>
+    st_coordinates() |>
+    as_tibble() |>
+    pull(Y)
   z <- ceiling(log2(40075.016 * cos(lat * pi / 180) / (512 * sqrt(area_km2))))
-  as.integer(pmin(pmax(z, MIN_ZOOM), maxzoom))
+  as.integer(pmin(pmax(z, minzoom), maxzoom))
 }
 
 # tippecanoe can't read minzoom from a property, but its -j filter can gate on
@@ -85,91 +56,100 @@ zoom_filter <- function(minzoom) {
   )
 }
 
-# Oversize tiles drop their smallest features rather than merge neighbours
-# under one id, which a map keyed on that id would mislabel.
-run_tippecanoe <- function(input, out, level, spec) {
-  args <- c(
-    "-o",
-    out,
-    "-l",
-    level,
-    glue("-Z{MIN_ZOOM}"),
-    glue("-z{spec$maxzoom}"),
-    "--no-simplification-of-shared-nodes",
-    "--drop-smallest-as-needed",
-    if (isTRUE(spec$pixel_rule)) c("-j", shQuote(zoom_filter(input$minzoom))),
-    if (!is.null(spec$max_bytes)) sprintf("-M%d", spec$max_bytes),
-    "-q",
-    input$path
-  )
-  unlink(out)
-  stopifnot(system2("tippecanoe", args) == 0)
-}
-
 # Read back: the layer, every feature at maxzoom (tile splits duplicate, so
 # >=), the pixel tier at a national zoom, and the properties a map keys on.
-check_tiles <- function(out, level, spec, x) {
+check_tiles <- function(out, level, cols, minzoom, maxzoom, pixel_rule, x) {
   features_at <- function(z) {
-    lay <- st_layers(out, options = glue("ZOOM_LEVEL={z}"))
-    stopifnot(identical(lay$name, level))
-    lay$features
+    layers <- st_layers(out, options = glue("ZOOM_LEVEL={z}"))
+    stopifnot(identical(pluck(layers, "name"), level))
+    pluck(layers, "features")
   }
-  stopifnot(features_at(spec$maxzoom) >= nrow(x))
-  if (isTRUE(spec$pixel_rule)) {
-    z <- MIN_ZOOM + 2
-    n <- sum(x$minzoom <= z)
+  stopifnot(features_at(maxzoom) >= nrow(x))
+  if (pixel_rule) {
+    z <- minzoom + 2
+    n <- nrow(filter(x, minzoom <= z))
     stopifnot(between(features_at(z), n * 5 / 6, n * 3))
   }
   probe <- read_sf(
     out,
     query = glue("SELECT * FROM {level} LIMIT 5"),
-    options = glue("ZOOM_LEVEL={spec$maxzoom}"),
+    options = glue("ZOOM_LEVEL={maxzoom}"),
     quiet = TRUE
   )
-  stopifnot(all(spec$cols %in% names(probe)))
+  stopifnot(all(cols %in% names(probe)))
 }
 
-stopifnot("tippecanoe is required" = nzchar(Sys.which("tippecanoe")))
-levels <- commandArgs(trailingOnly = TRUE)
-if (length(levels) == 0) {
-  levels <- names(LEVELS)
-}
-stopifnot(levels %in% names(LEVELS))
-dir.create(OUT_DIR, showWarnings = FALSE)
-
-for (level in levels) {
-  spec <- LEVELS[[level]]
-  x <- st_read(file.path("data", spec$file), quiet = TRUE) |>
-    select(all_of(spec$cols)) |>
-    mutate(across(all_of(spec$cols), as.character))
+build_level <- function(
+  level,
+  file,
+  cols,
+  key,
+  minzoom,
+  maxzoom,
+  pixel_rule,
+  max_bytes
+) {
+  x <-
+    st_read(file.path("data", file), quiet = TRUE) |>
+    select(all_of(cols)) |>
+    mutate(across(all_of(cols), as.character))
+  id <- select(st_drop_geometry(x), all_of(head(cols, key)))
   stopifnot(
-    !anyDuplicated(x[[spec$cols[1]]]),
-    !anyNA(x[[spec$cols[1]]]),
+    !anyDuplicated(id),
+    !anyNA(id),
     !any(st_is_empty(x)),
     all(abs(st_bbox(x)) <= c(180, 90, 180, 90))
   )
-  if (isTRUE(spec$pixel_rule)) {
-    x$minzoom <- pixel_minzoom(x, spec$maxzoom)
+  if (pixel_rule) {
+    x <- mutate(x, minzoom = pixel_minzoom(x, minzoom, maxzoom))
   }
-  input <- list(
-    path = file.path(tempdir(), glue("{level}.geojsons")),
-    minzoom = x$minzoom
-  )
-  unlink(input$path)
-  st_write(x, input$path, driver = "GeoJSONSeq", quiet = TRUE)
+  input <- file.path(tempdir(), glue("{level}.geojsons"))
+  unlink(input)
+  st_write(x, input, driver = "GeoJSONSeq", quiet = TRUE)
 
+  # Oversize tiles drop their smallest features rather than merge neighbours
+  # under one id, which a map keyed on that id would mislabel.
   out <- file.path(OUT_DIR, glue("{level}.pmtiles"))
-  run_tippecanoe(input, out, level, spec)
-  check_tiles(out, level, spec, x)
+  unlink(out)
+  args <- c(
+    "-o",
+    out,
+    "-l",
+    level,
+    glue("-Z{minzoom}"),
+    glue("-z{maxzoom}"),
+    "--no-simplification-of-shared-nodes",
+    "--drop-smallest-as-needed",
+    # points are otherwise thinned below the top zoom
+    if (all(st_geometry_type(x) == "POINT")) "-r1",
+    if (pixel_rule) c("-j", shQuote(zoom_filter(pull(x, minzoom)))),
+    if (!is.na(max_bytes)) sprintf("-M%d", max_bytes),
+    "-q",
+    input
+  )
+  stopifnot(system2("tippecanoe", args) == 0)
+  check_tiles(out, level, cols, minzoom, maxzoom, pixel_rule, x)
 
   tiers <- ""
-  if (isTRUE(spec$pixel_rule)) {
-    tab <- table(x$minzoom)
-    tiers <- glue(
-      " (entering at {str_flatten(glue('z{names(tab)}: {tab}'), ', ')})"
-    )
+  if (pixel_rule) {
+    entering <-
+      x |>
+      st_drop_geometry() |>
+      count(minzoom) |>
+      mutate(tier = glue("z{minzoom}: {n}")) |>
+      pull(tier)
+    tiers <- glue(" (entering at {str_flatten(entering, ', ')})")
   }
   message(glue(
     "wrote {out}: {round(file.size(out) / 1e6, 1)} MB, {nrow(x)} features{tiers}"
   ))
 }
+
+stopifnot("tippecanoe is required" = nzchar(Sys.which("tippecanoe")))
+levels <- commandArgs(trailingOnly = TRUE)
+stopifnot(levels %in% pull(LEVELS, level))
+dir.create(OUT_DIR, showWarnings = FALSE)
+
+LEVELS |>
+  filter(length(levels) == 0 | level %in% levels) |>
+  pwalk(build_level)

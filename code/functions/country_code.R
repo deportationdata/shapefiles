@@ -114,13 +114,19 @@ country_code_overrides <- list(
 )
 
 country_code <- function(x) {
-  x <- toupper(trimws(x))
-  values <- unique(x)
-  codes <- countrycode(
-    values,
-    "country.name",
-    "genc3c",
-    custom_match = unlist(unname(country_code_overrides))
-  )
-  codes[match(x, values)]
+  names <- dplyr::tibble(name = toupper(trimws(x)))
+  codes <-
+    names |>
+    dplyr::distinct() |>
+    dplyr::mutate(
+      code = countrycode(
+        name,
+        "country.name",
+        "genc3c",
+        custom_match = unlist(unname(country_code_overrides))
+      )
+    )
+  names |>
+    dplyr::left_join(codes, by = "name") |>
+    dplyr::pull(code)
 }

@@ -41,7 +41,7 @@ natural_earth <- function(layer) {
   file <- file.path(cache, str_c(layer, "-v5.1.2.geojson"))
   if (!file.exists(file)) {
     dir.create(cache, showWarnings = FALSE, recursive = TRUE)
-    url <- "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/"
+    url <- "https://github.com/nvkelso/natural-earth-vector/raw/v5.1.2/geojson/"
     download.file(
       str_c(url, layer, ".geojson"),
       file,
@@ -66,6 +66,15 @@ near <- function(x, reach) {
 polygons <- function(x) {
   st_union(st_collection_extract(st_make_valid(x), "POLYGON"))
 }
+# a table with a row for each polygon
+pieces <- function(x) {
+  st_make_valid(x) |>
+    st_collection_extract("POLYGON") |>
+    st_cast("POLYGON") |>
+    st_sf(geometry = _)
+}
+# a list with each geometry by itself
+singly <- function(x) map(x, \(g) st_sfc(g, crs = st_crs(x)))
 
 # NOAA Office of Coast Survey, U.S. Maritime Limits and Boundaries
 maritime_file <- fresh(
@@ -87,7 +96,8 @@ stopifnot(nrow(strait) == 1, nrow(canal) == 1)
 sea_border <- c(sea_limit, st_geometry(strait))
 # every line: those up Portland Canal and through Dixon Entrance are not marked
 # as territorial sea
-sea_cut <- maritime |>
+sea_cut <-
+  maritime |>
   st_geometry() |>
   flat() |>
   st_buffer(CUT) |>
@@ -105,10 +115,11 @@ closing_file <- fresh(
 closing_lines <- flat(st_read(closing_file, quiet = TRUE))
 # the service returns at most 1,000
 stopifnot(between(nrow(closing_lines), 500, 999))
-closing_lines <- closing_lines[
+closing_lines <- filter(
+  closing_lines,
   as.numeric(st_distance(closing_lines, st_union(flat(sea_limit)))) >
-    TERRITORIAL_SEA / 2,
-]
+    TERRITORIAL_SEA / 2
+)
 
 ne_countries <- natural_earth("ne_50m_admin_0_countries")
 country <- function(code) {
@@ -119,25 +130,33 @@ neighbors <- c(country("CAN"), country("MEX"))
 # The land border is the runs of points that the State Department's polygons
 # (code/countries.R) share, except along Portland Canal, where they do not meet
 points_of <- function(code) {
-  st_coordinates(st_geometry(countries)[countries$country_code == code])
+  countries |>
+    filter(country_code == code) |>
+    st_coordinates() |>
+    as_tibble() |>
+    mutate(point = paste(round(X, 7), round(Y, 7)))
 }
 countries <- st_read("data/countries-sf.parquet", quiet = TRUE)
-ours <- points_of("USA")
-theirs <- rbind(points_of("CAN")[, 1:2], points_of("MEX")[, 1:2])
-point_key <- function(x) paste(round(x[, 1], 7), round(x[, 2], 7))
-is_shared <- point_key(ours) %in% point_key(theirs)
-ring <- do.call(paste, as.data.frame(ours[, -(1:2)]))
-goes_on <- is_shared &
-  lag(is_shared, default = FALSE) &
-  ring == lag(ring, default = "")
-border_runs <- split(which(is_shared), cumsum(!goes_on)[is_shared])
-land_border <- border_runs[lengths(border_runs) > 1] |>
-  unname() |>
-  map(\(i) st_linestring(ours[i, 1:2])) |>
+theirs <- bind_rows(points_of("CAN"), points_of("MEX"))
+land_border <-
+  points_of("USA") |>
+  mutate(
+    is_shared = point %in% pull(theirs, point),
+    ring = paste(L1, L2, L3),
+    goes_on = is_shared &
+      lag(is_shared, default = FALSE) &
+      ring == lag(ring, default = ""),
+    run = cumsum(!goes_on)
+  ) |>
+  filter(is_shared) |>
+  filter(n() > 1, .by = run) |>
+  summarize(line = list(st_linestring(cbind(X, Y))), .by = run) |>
+  pull(line) |>
   st_sfc(crs = 4326)
 # about 12,000 km in all
 stopifnot(between(sum(as.numeric(st_length(land_border))) / 1000, 11000, 12500))
-land_border <- c(flat(land_border), flat(st_geometry(canal))) |>
+land_border <-
+  c(flat(land_border), flat(st_geometry(canal))) |>
   st_simplify(dTolerance = 50) |>
   st_transform(4326)
 # wider than the border margin, so no stub beside it is left as coast
@@ -175,22 +194,23 @@ border_gaps <- st_intersection(
   flat(country("USA")),
   st_buffer(shared_border, 5000)
 )
-foreign <- ne_countries |>
+foreign <-
+  ne_countries |>
   filter(!ADM0_A3 %in% c("USA", "PRI", "VIR", "GUM", "MNP")) |>
-  st_make_valid()
-foreign <- foreign[
-  lengths(st_intersects(foreign, st_transform(offshore, 4326))) > 0,
-]
+  st_make_valid() |>
+  st_filter(st_transform(offshore, 4326))
 # the waters inside NOAA's limit, bays included, are the pieces that still touch
 # U.S. land once the limit is cut out
-waters <- offshore |>
+waters <-
+  offshore |>
   st_difference(st_union(st_geometry(flat(foreign)))) |>
   st_difference(us_land) |>
   st_difference(st_union(border_gaps)) |>
   st_difference(sea_cut) |>
   st_collection_extract("POLYGON") |>
-  st_cast("POLYGON")
-sea <- st_union(waters[lengths(st_intersects(waters, us_land)) > 0])
+  st_cast("POLYGON") |>
+  st_sf(geometry = _)
+sea <- waters |> st_filter(us_land) |> st_union()
 # a gap in NOAA's lines would let the sea out to the edge of the candidate waters
 spill <- st_intersection(sea, st_buffer(st_boundary(offshore), 3 * CUT))
 stopifnot(sum(as.numeric(st_area(spill))) < 1e6)
@@ -212,31 +232,27 @@ stopifnot(sum(as.numeric(st_area(spill))) < 1e6)
 #    tried too.
 # Whether an indentation is "well-marked" is a judgment; `rulings` has the courts'.
 limit <- st_union(st_simplify(flat(sea_limit), dTolerance = 50))
-canada <- maritime |>
+canada <-
+  maritime |>
   filter(str_detect(coalesce(NOTE, ""), "US/Canada")) |>
   st_geometry() |>
   flat() |>
   st_union()
 open_water <- st_union(limit, canada)
-pieces <- function(x) {
-  st_cast(st_collection_extract(st_make_valid(x), "POLYGON"), "POLYGON")
-}
 # the water the open sea reaches past the cuts, through mouths wider than `mouth`
 reached <- function(water, mouth) {
-  core <- pieces(st_buffer(
-    st_simplify(water, dTolerance = 200),
-    -mouth / 2,
-    nQuadSegs = 6
-  ))
-  core <- st_union(core[
-    as.numeric(st_distance(core, open_water)) < mouth / 2 + 1500
-  ])
+  core <-
+    st_simplify(water, dTolerance = 200) |>
+    st_buffer(-mouth / 2, nQuadSegs = 6) |>
+    pieces() |>
+    filter(as.numeric(st_distance(geometry, open_water)) < mouth / 2 + 1500) |>
+    st_union()
   # back out to the shore, but not over a spit into the lagoon behind it
-  grown <- pieces(st_intersection(
-    st_buffer(core, mouth / 2 + 1000, nQuadSegs = 6),
-    water
-  ))
-  st_union(grown[lengths(st_intersects(grown, core)) > 0])
+  st_buffer(core, mouth / 2 + 1000, nQuadSegs = 6) |>
+    st_intersection(water) |>
+    pieces() |>
+    st_filter(core) |>
+    st_union()
 }
 cut_at <- function(lines) {
   st_make_valid(st_difference(
@@ -244,7 +260,8 @@ cut_at <- function(lines) {
     st_union(st_buffer(st_geometry(lines), 500, nQuadSegs = 2))
   ))
 }
-near_limit <- flat(sea_limit) |>
+near_limit <-
+  flat(sea_limit) |>
   st_simplify(dTolerance = 50) |>
   st_transform(4326) |>
   near(TERRITORIAL_SEA) |>
@@ -252,12 +269,16 @@ near_limit <- flat(sea_limit) |>
   polygons()
 beyond <- st_make_valid(st_difference(st_make_valid(sea), near_limit))
 enclosed <- function(open) {
-  x <- pieces(st_difference(st_make_valid(sea), st_make_valid(st_union(open))))
-  x <- x[as.numeric(st_area(x)) > 1e6 & lengths(st_intersects(x, beyond)) > 0]
-  far <- map_dbl(seq_along(x), \(i) {
-    sum(as.numeric(st_area(st_intersection(x[i], beyond))))
-  })
-  x[far > 1e6]
+  st_difference(st_make_valid(sea), st_make_valid(st_union(open))) |>
+    pieces() |>
+    filter(as.numeric(st_area(geometry)) > 1e6) |>
+    st_filter(beyond) |>
+    filter(
+      map_dbl(singly(geometry), \(water) {
+        sum(as.numeric(st_area(st_intersection(water, beyond))))
+      }) >
+        1e6
+    )
 }
 # Waters whose status is settled, by a point in each; those that are not inland
 # are never taken for bays
@@ -311,9 +332,7 @@ census_lines <- flat(st_read(
   "data/census-closing-lines-sf.parquet",
   quiet = TRUE
 ))
-census_lines <- census_lines[
-  !lengths(st_intersects(census_lines, archipelago)),
-]
+census_lines <- st_filter(census_lines, archipelago, .predicate = st_disjoint)
 charted_lines <- c(st_geometry(closing_lines), ruled_lines)
 # Biscayne Bay's mouth is too wide for the search below and in neither set of
 # lines. This only marks where to test: no ruling on the bay was found.
@@ -326,39 +345,45 @@ biscayne <- st_linestring(rbind(
   flat()
 lines <- c(charted_lines, st_geometry(census_lines), biscayne)
 
-by_noaa <- cut_at(closing_lines) |> pieces()
-by_noaa <- enclosed(by_noaa[as.numeric(st_distance(by_noaa, open_water)) < 500])
+by_noaa <-
+  cut_at(closing_lines) |>
+  pieces() |>
+  filter(as.numeric(st_distance(geometry, open_water)) < 500) |>
+  enclosed()
 
 # a candidate's mouths are the parts of its edge that are not shore; nor is the
 # line with Canada
 canada_edge <- st_buffer(canada, 1000)
-shore_edge <- st_boundary(st_make_valid(sea)) |>
+shore_edge <-
+  st_boundary(st_make_valid(sea)) |>
   st_union() |>
   st_difference(canada_edge) |>
   st_buffer(30, nQuadSegs = 1)
-along_canada <- function(x) {
-  map_dbl(seq_along(x), \(i) {
-    sum(as.numeric(st_length(st_intersection(
-      st_cast(st_boundary(x[i]), "MULTILINESTRING"),
-      canada_edge
-    ))))
-  })
+along_canada <- function(water) {
+  sum(as.numeric(st_length(st_intersection(
+    st_cast(st_boundary(water), "MULTILINESTRING"),
+    canada_edge
+  ))))
 }
 charted <- st_buffer(st_union(charted_lines), 1000, nQuadSegs = 2)
 
 # coastal land in small tiles, to look up what is beside a mouth
-grid <- st_make_grid(us_land, cellsize = 40000)
-grid <- grid[
-  lengths(st_intersects(grid, sea)) > 0 &
-    lengths(st_intersects(grid, us_land)) > 0
-]
+grid <-
+  st_make_grid(us_land, cellsize = 40000) |>
+  st_sf(geometry = _) |>
+  st_filter(sea) |>
+  st_filter(us_land) |>
+  st_geometry()
 coastal_land <- pieces(st_intersection(grid, us_land))
 # the 48 states and Alaska, without the islands
-continent <- pieces(us_land)
-continent <- st_union(continent[order(-as.numeric(st_area(continent)))[1:2]])
+continent <-
+  pieces(us_land) |>
+  arrange(desc(as.numeric(st_area(geometry)))) |>
+  slice(1:2) |>
+  st_union()
 continent <- pieces(st_intersection(grid, continent))
 beside <- function(land, x, distance) {
-  land[lengths(st_is_within_distance(land, x, distance)) > 0]
+  st_filter(land, x, .predicate = st_is_within_distance, dist = distance)
 }
 
 strands <- function(edge) {
@@ -372,40 +397,43 @@ strands <- function(edge) {
   )
 }
 ends <- function(line) {
-  xy <- st_coordinates(line)[, 1:2]
-  xy[c(1, nrow(xy)), ]
+  st_coordinates(line) |>
+    as_tibble() |>
+    slice(c(1, n())) |>
+    select(X, Y)
 }
+span <- function(end) sqrt(sum(diff(pull(end, X))^2, diff(pull(end, Y))^2))
 # from land to land across a mouth, on the globe
 width_between <- function(end) {
-  span <- sqrt(sum((end[1, ] - end[2, ])^2))
-  land_at <- function(i) {
-    point <- st_sfc(st_point(end[i, ]), crs = PLANE)
-    around <- st_buffer(point, min(1500, span / 2))
+  land_at <- function(point) {
+    around <- st_buffer(point, min(1500, span(end) / 2))
     land <- beside(coastal_land, around, 0)
-    if (length(land)) {
-      point <- st_union(st_intersection(land, around))
+    if (nrow(land)) {
+      point <- st_union(st_intersection(st_geometry(land), around))
     }
     st_make_valid(st_transform(point, 4326))
   }
-  as.numeric(st_distance(land_at(1), land_at(2)))
+  st_as_sf(end, coords = c("X", "Y"), crs = PLANE) |>
+    st_geometry() |>
+    singly() |>
+    map(land_at) |>
+    reduce(st_distance) |>
+    as.numeric()
 }
 # The widths of the mouths along an edge, without the stretches where a closing
 # line runs just off an island's shore
 OFF_SHORE <- 650
 across <- function(edge) {
-  opening <- function(line) sqrt(sum(diff(ends(line))^2))
-  edge <- strands(edge)
-  edge <- edge[map_lgl(seq_along(edge), \(i) opening(edge[i]) > 50)]
-  each <- map(seq_along(edge), \(i) {
-    line <- edge[i]
-    if (opening(line) > 2 * OFF_SHORE) {
-      line <- strands(st_difference(
+  wide <- function(lines) keep(singly(lines), \(line) span(ends(line)) > 50)
+  each <- map(wide(strands(edge)), \(line) {
+    lines <- list(line)
+    if (span(ends(line)) > 2 * OFF_SHORE) {
+      lines <- wide(strands(st_difference(
         line,
         st_union(st_buffer(beside(coastal_land, line, OFF_SHORE), OFF_SHORE))
-      ))
-      line <- line[map_lgl(seq_along(line), \(j) opening(line[j]) > 50)]
+      )))
     }
-    map_dbl(seq_along(line), \(j) width_between(ends(line[j])))
+    map_dbl(lines, \(line) width_between(ends(line)))
   })
   as.numeric(unlist(each))
 }
@@ -413,7 +441,7 @@ mainland_share <- function(x) {
   edge <- st_cast(st_boundary(x), "MULTILINESTRING")
   along <- function(land) {
     land <- beside(land, edge, 60)
-    if (!length(land)) {
+    if (!nrow(land)) {
       return(0)
     }
     sum(as.numeric(st_length(st_intersection(
@@ -425,16 +453,16 @@ mainland_share <- function(x) {
 }
 # the water behind the lines and the mouths no wider than `mouth`
 candidates <- function(lines, mouth) {
-  x <- enclosed(st_union(
+  behind <- enclosed(st_union(
     reached(cut_at(lines), mouth),
     st_buffer(st_union(by_noaa), 1)
   ))
-  st_sf(mouth = mouth, geometry = x)
+  st_sf(mouth = mouth, geometry = st_geometry(behind))
 }
 measured <- function(waters) {
-  x <- st_geometry(waters)
-  edges <- map(seq_along(x), \(i) {
-    st_difference(st_cast(st_boundary(x[i]), "MULTILINESTRING"), shore_edge)
+  each <- singly(st_geometry(waters))
+  edges <- map(each, \(water) {
+    st_difference(st_cast(st_boundary(water), "MULTILINESTRING"), shore_edge)
   })
   widths <- map(edges, across)
   waters |>
@@ -449,28 +477,21 @@ measured <- function(waters) {
           NA
         }
       }),
-      mainland = map2_dbl(seq_along(x), mouths, \(i, n) {
-        if (n > 1) mainland_share(x[i]) else NA
+      mainland = map2_dbl(each, mouths, \(water, n) {
+        if (n > 1) mainland_share(water) else NA
       }),
-      shared = along_canada(x) > 3000
+      shared = map_dbl(each, along_canada) > 3000
     )
 }
 plan(multicore, workers = 8)
 one_at_a_time <- furrr_options(scheduling = Inf)
-tests <- list(
-  list(lines, MOUTH),
-  list(charted_lines, MOUTH),
-  list(lines, 2 * MOUTH),
-  list(lines, MOUTH / 2),
-  list(lines, MOUTH / 4)
-)
-bays <- tests |>
-  future_map(
-    \(test) candidates(test[[1]], test[[2]]),
-    .options = one_at_a_time
-  ) |>
+test_lines <- list(lines, charted_lines, lines, lines, lines)
+test_mouths <- MOUTH * c(1, 1, 2, 1 / 2, 1 / 4)
+bays <-
+  future_map2(test_lines, test_mouths, candidates, .options = one_at_a_time) |>
   bind_rows(.id = "test")
-bays <- split(bays, seq_len(nrow(bays)) %% 80) |>
+bays <-
+  split(bays, seq_len(nrow(bays)) %% 80) |>
   future_map(measured, .options = one_at_a_time) |>
   bind_rows() |>
   mutate(
@@ -486,26 +507,27 @@ bays <- split(bays, seq_len(nrow(bays)) %% 80) |>
   )
 # At narrower mouths, a bay has to be less than half of any water around it that
 # has failed already: otherwise it is the same water again
+bays <- mutate(bays, row = row_number())
 failed_before <- function(i) {
-  earlier <- bays[
-    !bays$is_bay & bays$mouth <= MOUTH & bays$mouth > bays$mouth[i],
-  ]
-  around <- earlier[
-    lengths(st_intersects(earlier, st_point_on_surface(st_geometry(bays)[i]))) >
-      0,
-  ]
-  any(
-    as.numeric(st_area(around)) < 2 * as.numeric(st_area(st_geometry(bays)[i]))
-  )
+  water <- filter(bays, row == i)
+  around <-
+    bays |>
+    filter(!is_bay, mouth <= MOUTH, mouth > pull(water, mouth)) |>
+    st_filter(st_point_on_surface(st_geometry(water)))
+  any(as.numeric(st_area(around)) < 2 * as.numeric(st_area(water)))
 }
-again <- which(bays$is_bay & bays$mouth < MOUTH)
-bays$is_bay[again] <- !map_lgl(again, failed_before)
-internal_waters <- st_union(c(by_noaa, st_geometry(bays)[bays$is_bay])) |>
+same_water <-
+  bays |>
+  filter(is_bay, mouth < MOUTH) |>
+  pull(row) |>
+  keep(failed_before)
+bays <- mutate(bays, is_bay = is_bay & !row %in% same_water)
+internal_waters <-
+  st_union(c(st_geometry(by_noaa), st_geometry(filter(bays, is_bay)))) |>
   st_intersection(beyond) |>
-  pieces()
-internal_waters <- st_union(internal_waters[
-  as.numeric(st_area(internal_waters)) > 1e6
-])
+  pieces() |>
+  filter(as.numeric(st_area(geometry)) > 1e6) |>
+  st_union()
 sea <- polygons(st_difference(sea, internal_waters))
 near_land <- flat(near(land_border, REACH))
 land_waters <- polygons(st_intersection(internal_waters, near_land))
@@ -519,7 +541,8 @@ interior_waters <- polygons(st_difference(
   near_coast
 ))
 
-great_lakes <- natural_earth("ne_50m_lakes") |>
+great_lakes <-
+  natural_earth("ne_50m_lakes") |>
   filter(
     name %in%
       str_c(
@@ -537,7 +560,8 @@ great_lakes <- natural_earth("ne_50m_lakes") |>
   )
 stopifnot(n_distinct(great_lakes$name) >= 5)
 # by way of the plane, which mends outlines that the sphere refuses
-near_lakes <- great_lakes |>
+near_lakes <-
+  great_lakes |>
   st_geometry() |>
   flat() |>
   st_transform(4326) |>
@@ -564,9 +588,9 @@ zones_sf <- function(...) {
   )
   st_sf(
     zone = names(zones),
-    name = unname(labels[names(zones)]),
+    name = recode(names(zones), !!!labels),
     water = names(zones) == "sea" | seq_along(zones) > ...length(),
-    geometry = do.call(c, unname(map(zones, polygons)))
+    geometry = map(zones, polygons) |> unname() |> reduce(c)
   ) |>
     st_transform(4326) |>
     # the Aleutians cross the antimeridian
@@ -650,19 +674,33 @@ check <- function(x, expected) {
   ) |>
     st_as_sf(coords = c("lon", "lat"), crs = 4326)
   # a place in no zone, or in two, is wrong as well
-  zone_at <- function(places) {
-    at <- suppressMessages(st_intersects(places, x))
-    map_chr(at, \(i) {
-      if (length(i) == 1) str_c(x$zone[i], if (x$water[i]) " water") else "none"
-    })
+  zone_at <- function(points) {
+    points |>
+      transmute(point = row_number()) |>
+      st_join(select(x, zone, water)) |>
+      st_drop_geometry() |>
+      summarize(
+        at = if_else(
+          n() == 1 & !is.na(first(zone)),
+          str_c(first(zone), if_else(first(water), " water", "")),
+          "none"
+        ),
+        .by = point
+      ) |>
+      pull(at) |>
+      suppressMessages()
   }
   wrong <- c(
-    places$place[zone_at(places) != expected],
-    waters$place[zone_at(waters) != str_c(waters$zone, " water")],
-    rulings$water[
-      !str_ends(zone_at(rulings), " water") |
-        (zone_at(rulings) != "sea water") != rulings$inland
-    ]
+    places |> filter(zone_at(places) != expected) |> pull(place),
+    waters |>
+      filter(zone_at(waters) != str_c(zone, " water")) |>
+      pull(place),
+    rulings |>
+      filter(
+        !str_ends(zone_at(rulings), " water") |
+          (zone_at(rulings) != "sea water") != inland
+      ) |>
+      pull(water)
   )
   if (length(wrong)) {
     stop("in the wrong zone: ", str_flatten_comma(wrong))
@@ -726,15 +764,19 @@ check(
   )
 )
 
-write_parquet <- function(x, dsn) {
-  sf::st_write(
-    x,
-    dsn = dsn,
-    driver = "Parquet",
-    layer_options = "USE_PARQUET_GEO_TYPES=ONLY",
-    delete_dsn = file.exists(dsn),
-    quiet = TRUE
-  )
-}
-write_parquet(border_zones, "data/border-zones-sf.parquet")
-write_parquet(border_zones_cbp, "data/border-zones-cbp-sf.parquet")
+sf::st_write(
+  border_zones,
+  dsn = "data/border-zones-sf.parquet",
+  driver = "Parquet",
+  layer_options = "USE_PARQUET_GEO_TYPES=ONLY",
+  delete_dsn = file.exists("data/border-zones-sf.parquet"),
+  quiet = TRUE
+)
+sf::st_write(
+  border_zones_cbp,
+  dsn = "data/border-zones-cbp-sf.parquet",
+  driver = "Parquet",
+  layer_options = "USE_PARQUET_GEO_TYPES=ONLY",
+  delete_dsn = file.exists("data/border-zones-cbp-sf.parquet"),
+  quiet = TRUE
+)

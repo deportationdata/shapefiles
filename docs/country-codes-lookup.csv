@@ -1,0 +1,353 @@
+name,code,coded_as,rule,rows_ice,rows_eoir,rows_uscis
+AFGHANISTAN,AFG,Afghanistan,Current country or territory,7561,20926,21213
+AFRICA,,,Region spanning several countries,0,0,5
+AL-KUWAYT,KWT,Kuwait,"Current country or territory, name fixed",0,0,3
+ALBANIA,ALB,Albania,Current country or territory,2419,22026,1718
+ALGERIA,DZA,Algeria,Current country or territory,1358,3471,152
+AMERICAN SAMOA,ASM,American Samoa,Current country or territory,1,0,2
+ANDORRA,AND,Andorra,Current country or territory,27,39,5
+ANGOLA,AGO,Angola,Current country or territory,6663,14636,407
+ANGUILLA,AIA,Anguilla,Current country or territory,34,104,10
+ANTIGUA AND BARBUDA,ATG,Antigua and Barbuda,Current country or territory,0,1682,0
+ANTIGUA-BARBUDA,ATG,Antigua and Barbuda,Current country or territory,448,0,506
+ARABIAN PENINSULA,,,Region spanning several countries,4,0,0
+ARGENTINA,ARG,Argentina,Current country or territory,6225,12595,25113
+ARMENIA,ARM,Armenia,Current country or territory,8365,34181,2067
+ARUBA,ABW,Aruba,Current country or territory,85,123,130
+AUSTRALIA,AUS,Australia,Current country or territory,934,2531,394
+AUSTRIA,AUT,Austria,Current country or territory,162,559,190
+AZERBAIJAN,AZE,Azerbaijan,Current country or territory,2268,6348,646
+AZORES,PRT,Portugal,Place within one country,0,0,4
+BAHAMAS,BHS,"Bahamas, The",Current country or territory,8861,7996,18704
+BAHRAIN,BHR,Bahrain,Current country or territory,53,395,193
+BANGLADESH,BGD,Bangladesh,Current country or territory,13500,40287,3277
+BARBADOS,BRB,Barbados,Current country or territory,460,2504,670
+BE REMOVED FROM UNITED STATES,,,Not a place of origin,0,2856,0
+BELARUS,BLR,Belarus,Current country or territory,1433,8394,614
+BELGIUM,BEL,Belgium,Current country or territory,497,841,259
+BELIZE,BLZ,Belize,Current country or territory,7969,13461,5310
+BENIN,BEN,Benin,Current country or territory,850,1789,106
+BERMUDA,BMU,Bermuda,Current country or territory,71,596,107
+BHUTAN,BTN,Bhutan,Current country or territory,1077,847,23
+BOLIVIA,BOL,Bolivia,Current country or territory,14731,28652,10729
+BONAIRE,BES,Caribbean Netherlands,"Current country or territory, name fixed",3,0,2
+BOSNIA-HERZEGOVINA,BIH,Bosnia and Herzegovina,Current country or territory,1044,3879,42
+BOTSWANA,BWA,Botswana,Current country or territory,109,235,144
+BOUVET ISLAND,BVT,Bouvet Island,Current country or territory,0,31,0
+BRAZIL,BRA,Brazil,Current country or territory,112962,401604,55346
+BRITISH INDIAN OCEAN TERRITORY,IOT,British Indian Ocean Territory,Current country or territory,0,23,0
+BRITISH VIRGIN ISLANDS,VGB,"Virgin Islands, British",Current country or territory,284,353,223
+BRITISH WEST INDIES,,,Region spanning several countries,0,21,0
+BRUNEI,BRN,Brunei,Current country or territory,7,22,0
+BRUNEI DARUSSALAM,BRN,Brunei,Current country or territory,0,0,53
+BULGARIA,BGR,Bulgaria,Current country or territory,562,5528,464
+BURKINA FASO,BFA,Burkina Faso,Current country or territory,2044,7119,67
+BURMA,MMR,Burma,Current country or territory,3236,0,5514
+BURMA (MYANMAR),MMR,Burma,Current country or territory,0,5898,0
+BURUNDI,BDI,Burundi,Current country or territory,562,2126,169
+BYELARUS,BLR,Belarus,"Current country or territory, name fixed",0,0,2
+BYELORUSSIA (BELARUS),BLR,Belarus,Current country or territory,0,1285,0
+CAICOS ISLANDS,TCA,Turks and Caicos Islands,"Current country or territory, name fixed",0,0,3
+CAMBODIA,KHM,Cambodia,Current country or territory,3108,6896,308
+CAMEROON,CMR,Cameroon,Current country or territory,7851,27371,8735
+CAMPBELL ISLAND,NZL,New Zealand,Place within one country,0,0,1
+CANADA,CAN,Canada,Current country or territory,12965,37362,5526
+CAPE VERDE,CPV,Cabo Verde,Current country or territory,1248,3857,403
+CAYMAN ISLANDS,CYM,Cayman Islands,Current country or territory,24,211,120
+CENTRAL AFRICAN REPUBLIC,CAF,Central African Republic,Current country or territory,340,727,43
+CHAD,TCD,Chad,Current country or territory,2398,4333,48
+CHILE,CHL,Chile,Current country or territory,21710,34966,34846
+CHINA,CHN,China,Current country or territory,0,347910,6961
+"CHINA, PEOPLES REPUBLIC OF",CHN,China,Current country or territory,77909,0,0
+CHRISTMAS ISLAND,CXR,Christmas Island,Current country or territory,10,0,0
+CHRISTMAS ISLANDS,CXR,Christmas Island,Current country or territory,0,12,0
+COCOS ISLAND,CCK,Cocos (Keeling) Islands,Current country or territory,0,75,0
+COCOS ISLANDS,CCK,Cocos (Keeling) Islands,Current country or territory,57,0,0
+COLOMBIA,COL,Colombia,Current country or territory,389412,631127,48420
+COMOROS,COM,Comoros,Current country or territory,7,397,1
+CONGO,COG,Congo (Brazzaville),"Current country or territory, name fixed",2267,0,0
+CONGO-BRAZZAVILLE,COG,Congo (Brazzaville),Current country or territory,0,0,160
+CONGO-KINSHASA,COD,Congo (Kinshasa),Current country or territory,0,0,12
+COOK ISLANDS,COK,Cook Islands,Current country or territory,3,17,0
+COSTA RICA,CRI,Costa Rica,Current country or territory,11347,23650,10766
+CROATIA,HRV,Croatia,Current country or territory,251,971,79
+CUBA,CUB,Cuba,Current country or territory,169742,599103,193
+CURACAO,CUW,Curaçao,Current country or territory,167,0,0
+CURAÇAO,CUW,Curaçao,Current country or territory,0,0,135
+CYPRUS,CYP,Cyprus,Current country or territory,32,230,65
+CZECH REPUBLIC,CZE,Czechia,Current country or territory,780,4383,701
+CZECHOSLOVAK SOCIALIST REPUBLIC,,,Former state now split across several countries,0,0,6
+CZECHOSLOVAKIA,,,Former state now split across several countries,66,1164,30
+CÔTE D'IVOIRE,CIV,Côte d'Ivoire,Current country or territory,0,0,873
+DEM REP OF THE CONGO,COD,Congo (Kinshasa),"Current country or territory, name fixed",4371,0,0
+DEMOCRATIC REPUBLIC OF CONGO,COD,Congo (Kinshasa),Current country or territory,0,9743,0
+DEMOCRATIC REPUBLIC OF THE CONGO,COD,Congo (Kinshasa),Current country or territory,0,0,296
+DENMARK,DNK,Denmark,Current country or territory,182,459,89
+DJIBOUTI,DJI,Djibouti,Current country or territory,147,913,2
+DOMINICA,DMA,Dominica,Current country or territory,699,4075,617
+DOMINICAN REPUBLIC,DOM,Dominican Republic,Current country or territory,175253,215171,17100
+EAST GERMANY,DEU,Germany,Former state now within one country,0,273,10
+EAST TIMOR,TLS,Timor-Leste,Current country or territory,80,57,3
+ECUADOR,ECU,Ecuador,Current country or territory,319895,520593,37480
+EGYPT,EGY,Egypt,Current country or territory,16595,32783,1524
+EL SALVADOR,SLV,El Salvador,Current country or territory,402746,1208914,2919862
+ENGLAND,GBR,United Kingdom,Place within one country,0,0,55
+EQUATORIAL GUINEA,GNQ,Equatorial Guinea,Current country or territory,1371,952,20
+ERITREA,ERI,Eritrea,Current country or territory,2770,11101,52
+ESTONIA,EST,Estonia,Current country or territory,201,1176,241
+ESWATINI,SWZ,Eswatini,Current country or territory,242,0,0
+ETHIOPIA,ETH,Ethiopia,Current country or territory,5120,23765,7340
+EUROPEAN UNION,,,Region spanning several countries,5,0,0
+FAEROE ISLAND,FRO,Faroe Islands,Current country or territory,0,38,0
+FALKLAND ISLANDS,FLK,Falkland Islands (Islas Malvinas),Current country or territory,0,4,1
+FEDERAL REPUBLIC OF GERMANY,DEU,Germany,Former state now within one country,0,0,7
+FEDERATED STATES OF MICRONESIA,FSM,"Micronesia, Federated States of",Current country or territory,0,2909,0
+FIJI,FJI,Fiji,Current country or territory,464,4538,591
+FINLAND,FIN,Finland,Current country or territory,150,277,20
+FRANCE,FRA,France,Current country or territory,2648,4011,1740
+FRENCH GUIANA,GUF,French Guiana,Current country or territory,21,437,554
+FRENCH POLYNESIA,PYF,French Polynesia,Current country or territory,96,41,0
+FRENCH SOMALILAND,DJI,Djibouti,Former state now within one country,0,0,2
+FRENCH SOUTHERN AND ANTARCTIC,ATF,French Southern and Antarctic Lands,Current country or territory,13,0,0
+FRENCH SOUTHERN AND ANTARCTIC LANDS,ATF,French Southern and Antarctic Lands,Current country or territory,0,1,0
+FRENCH WEST INDIES,,,Region spanning several countries,0,38,0
+GABON,GAB,Gabon,Current country or territory,363,995,184
+GAMBIA,GMB,"Gambia, The",Current country or territory,1890,8276,818
+GAZA STRIP,XGZ,Gaza Strip,"Current country or territory, name fixed",0,34,0
+GEORGIA,GEO,Georgia,Current country or territory,16233,26809,546
+GERMAN DEMOCRATIC REPUBLIC,DEU,Germany,Former state now within one country,0,0,56
+GERMANY,DEU,Germany,Current country or territory,1860,6716,2162
+GHANA,GHA,Ghana,Current country or territory,8376,30575,3226
+GIBRALTAR,GIB,Gibraltar,Current country or territory,0,36,0
+GREAT BRITAIN,GBR,United Kingdom,Current country or territory,0,0,23
+GREECE,GRC,Greece,Current country or territory,774,2139,786
+GREENLAND,GRL,Greenland,Current country or territory,0,10,1
+GRENADA,GRD,Grenada,Current country or territory,464,2013,891
+GUADELOUPE,GLP,Guadeloupe,Current country or territory,770,929,246
+GUAM,GUM,Guam,Current country or territory,9,0,0
+GUATEMALA,GTM,Guatemala,Current country or territory,1190736,1886419,119168
+GUINEA,GIN,Guinea,Current country or territory,7403,37121,2907
+GUINEA BISSAU,GNB,Guinea-Bissau,Current country or territory,0,628,0
+GUINEA-BISSAU,GNB,Guinea-Bissau,Current country or territory,324,0,32
+GUYANA,GUY,Guyana,Current country or territory,3431,15709,6812
+HABOMAI ISLANDS,JPN,Japan,Contested place the US recognizes as part of one country,0,0,10
+HAITI,HTI,Haiti,Current country or territory,54052,432012,1060230
+HEARD AND MCDONALD ISLANDS,HMD,Heard Island and McDonald Islands,Current country or territory,0,18,0
+HEARD ISLAND AND MCDONALD ISLANDS,HMD,Heard Island and McDonald Islands,Current country or territory,0,0,7
+HOLLAND,NLD,Netherlands,Current country or territory,0,409,10
+HOLY SEE,VAT,Holy See,Current country or territory,84,0,0
+HONDURAS,HND,Honduras,Current country or territory,965246,1823057,901808
+HONG KONG,HKG,Hong Kong,Current country or territory,480,1544,1378
+HUNGARY,HUN,Hungary,Current country or territory,1426,3177,774
+HUON ISLANDS,NCL,New Caledonia,Place within one country,0,0,3
+ICELAND,ISL,Iceland,Current country or territory,68,146,5
+IN ABSENTIA/UNKNOWN,,,Not a place of origin,0,65,0
+INCIA,DMA,Dominica,"Current country or territory, name fixed",0,0,12
+INDIA,IND,India,Current country or territory,103105,253111,16005
+INDONESIA,IDN,Indonesia,Current country or territory,3153,32845,4573
+IRAN,IRN,Iran,Current country or territory,8873,19646,616
+IRAQ,IRQ,Iraq,Current country or territory,2951,12974,115
+IRELAND,IRL,Ireland,Current country or territory,1966,2262,178
+ISLE OF MAN,IMN,Isle of Man,Current country or territory,0,0,4
+ISRAEL,ISR,Israel,Current country or territory,3199,15100,2313
+ITALY,ITA,Italy,Current country or territory,4295,5151,3160
+IVORY COAST,CIV,Côte d'Ivoire,Current country or territory,1463,0,5
+IVORY COAST (COTE D'IVOIRE),CIV,Côte d'Ivoire,Current country or territory,0,7925,0
+JAMAICA,JAM,Jamaica,Current country or territory,41906,92221,17162
+JAPAN,JPN,Japan,Current country or territory,464,3092,924
+JORDAN,JOR,Jordan,Current country or territory,12754,24120,1660
+KAMPUCHEA,KHM,Cambodia,Current country or territory,0,1013,1
+KAZAKHSTAN,KAZ,Kazakhstan,Current country or territory,3937,10475,945
+KENYA,KEN,Kenya,Current country or territory,4681,18694,4666
+KIRGHIZIA (KYRGYZSTAN),KGZ,Kyrgyzstan,Current country or territory,0,14327,0
+KIRIBATI,KIR,Kiribati,Current country or territory,7,131,1
+KOREA,KOR,"Korea, South",Best guess at what was meant,512,0,2504
+KOSOVO,XKS,Kosovo,Current country or territory,1061,2586,116
+"KOSRAE, FEDERATED STATES OF MICRONESIA",FSM,"Micronesia, Federated States of",Current country or territory,0,3,0
+KUWAIT,KWT,Kuwait,Current country or territory,382,1789,999
+KYRGYZSTAN,KGZ,Kyrgyzstan,Current country or territory,6380,0,214
+LAOS,LAO,Laos,Current country or territory,12975,11465,116
+LATVIA,LVA,Latvia,Current country or territory,573,1334,202
+LEBANON,LBN,Lebanon,Current country or territory,1518,11392,2576
+LESOTHO,LSO,Lesotho,Current country or territory,18,82,46
+LIBERIA,LBR,Liberia,Current country or territory,4649,11788,17128
+LIBYA,LBY,Libya,Current country or territory,270,1793,215
+LIECHTENSTEIN,LIE,Liechtenstein,Current country or territory,2,4,0
+LITHUANIA,LTU,Lithuania,Current country or territory,889,3080,1122
+LUXEMBOURG,LUX,Luxembourg,Current country or territory,10,28,31
+MACAU,MAC,Macau,Current country or territory,148,417,77
+MACEDONIA,MKD,North Macedonia,Current country or territory,0,2684,512
+MADAGASCAR,MDG,Madagascar,Current country or territory,19,229,59
+MAINLAND CHINA,CHN,China,Current country or territory,0,0,149
+MALAWI,MWI,Malawi,Current country or territory,229,896,530
+MALAYSIA,MYS,Malaysia,Current country or territory,412,3286,1068
+MALDIVES,MDV,Maldives,Current country or territory,12,40,3
+MALI,MLI,Mali,Current country or territory,2090,7348,324
+MALTA,MLT,Malta,Current country or territory,85,93,9
+"MARIANA ISLANDS, NORTHERN",MNP,Northern Mariana Islands,Current country or territory,2,0,0
+MARSHALL ISLANDS,MHL,Marshall Islands,Current country or territory,3169,0,19
+MARTINIQUE,MTQ,Martinique,Current country or territory,30,59,47
+MAURITANIA,MRT,Mauritania,Current country or territory,20332,40345,40
+MAURITIUS,MUS,Mauritius,Current country or territory,322,390,31
+MAYOTTE,MYT,Mayotte,Current country or territory,0,0,2
+MELILLA,ESP,Spain,Place within one country,0,0,1
+MEXICO,MEX,Mexico,Current country or territory,3136696,4370567,3604623
+"MICRONESIA, FEDERATED STATES OF",FSM,"Micronesia, Federated States of",Current country or territory,3400,0,13
+MIDWAY ISLANDS,XMW,Midway Islands,"Current country or territory, name fixed",0,289,1
+MOLDAVIA (MOLDOVA),MDA,Moldova,Current country or territory,0,6210,0
+MOLDOVA,MDA,Moldova,Current country or territory,1514,0,1280
+MONACO,MCO,Monaco,Current country or territory,15,39,4
+MONGOLIA,MNG,Mongolia,Current country or territory,914,6158,3120
+MONTENEGRO,MNE,Montenegro,Current country or territory,594,1014,347
+MONTSERRAT,MSR,Montserrat,Current country or territory,25,184,72
+MOROCCO,MAR,Morocco,Current country or territory,6329,11317,927
+MOZAMBIQUE,MOZ,Mozambique,Current country or territory,224,318,28
+MYANMAR (OFFICIAL NAME BURMA),MMR,Burma,Current country or territory,0,0,1488
+NAMIBIA,NAM,Namibia,Current country or territory,131,291,72
+NAURU,NRU,Nauru,Current country or territory,4,18,0
+NEPAL,NPL,Nepal,Current country or territory,12896,29981,42442
+NETHERLANDS,NLD,Netherlands,Current country or territory,1192,1743,411
+NETHERLANDS ANTILLES,,,Former state now split across several countries,50,263,270
+NEW CALEDONIA,NCL,New Caledonia,Current country or territory,4,72,6
+NEW ZEALAND,NZL,New Zealand,Current country or territory,425,1186,484
+NICARAGUA,NIC,Nicaragua,Current country or territory,288740,477658,48547
+NIGER,NER,Niger,Current country or territory,1378,0,90
+NIGERIA,NGA,Nigeria,Current country or territory,13527,61135,6983
+NIUE,NIU,Niue,Current country or territory,0,128,0
+NO NATIONALITY,,,Not a place of origin,0,902,0
+NON-QUOTA IMMIGRANT,,,Not a place of origin,1,0,0
+NORFOLK ISLAND,NFK,Norfolk Island,Current country or territory,0,3,0
+NORTH KOREA,PRK,"Korea, North",Current country or territory,28,612,9
+NORTH MACEDONIA,MKD,North Macedonia,Current country or territory,289,0,0
+NORTH VIETNAM,VNM,Vietnam,Former state now within one country,0,0,20
+NORTHERN IRELAND,GBR,United Kingdom,Current country or territory,0,0,2
+NORTHERN MARIANA ISLANDS,MNP,Northern Mariana Islands,Current country or territory,0,0,1
+NORTHERN YEMEN,YEM,Yemen,Former state now within one country,0,0,22
+NORWAY,NOR,Norway,Current country or territory,112,392,57
+NOT DESIGNATED BY IJ,,,Not a place of origin,0,5,0
+OCEANIA,,,Region spanning several countries,3,0,0
+OMAN,OMN,Oman,Current country or territory,26,165,132
+PAKISTAN,PAK,Pakistan,Current country or territory,10043,49555,8701
+PALAU,PLW,Palau,Current country or territory,362,115,17
+PALESTINE,,,Name that could mean any of several coded areas,5,0,0
+PALESTINE BORN BEFORE 1948,,,Name that could mean any of several coded areas,37,0,0
+"PALESTINE, STATE OF",,,Name that could mean any of several coded areas,0,0,88
+PALESTINIAN,,,Name that could mean any of several coded areas,0,1706,0
+PANAMA,PAN,Panama,Current country or territory,7376,13076,8034
+PANAMA CANAL ZONE,PAN,Panama,Current country or territory,0,0,1
+PAPUA NEW GUINEA,PNG,Papua New Guinea,Current country or territory,66,98,5
+PARAGUAY,PRY,Paraguay,Current country or territory,1450,3031,1355
+PEOPLE'S REPUBLIC OF BENIN,BEN,Benin,Current country or territory,0,62,0
+PEOPLE'S REPUBLIC OF THE CONGO,COG,Congo (Brazzaville),Current country or territory,0,8988,0
+PERU,PER,Peru,Current country or territory,155521,249877,50673
+PHILIPPINES,PHL,Philippines,Current country or territory,5302,46268,24966
+PITCAIRN ISLANDS,PCN,Pitcairn Islands,Current country or territory,0,8,0
+POLAND,POL,Poland,Current country or territory,3865,18661,9400
+POLYNESIA,PYF,French Polynesia,Best guess at what was meant,0,0,11
+PORTUGAL,PRT,Portugal,Current country or territory,2712,6025,3513
+PUERTO RICO,PRI,Puerto Rico,Current country or territory,5,0,11
+QATAR,QAT,Qatar,Current country or territory,365,243,524
+REPUBLIC OF THE MARSHALL ISLANDS,MHL,Marshall Islands,Current country or territory,0,992,0
+REUNION,REU,Reunion,Current country or territory,0,22,0
+ROMANIA,ROU,Romania,Current country or territory,34157,44595,798
+RUSSIA,RUS,Russia,Current country or territory,36723,126936,8026
+RWANDA,RWA,Rwanda,Current country or territory,880,2851,30
+SABA,BES,Caribbean Netherlands,"Current country or territory, name fixed",17,0,0
+SAINT BARTHELEMY,BLM,Saint Barthelemy,Current country or territory,4,0,0
+SAINT MARTIN,MAF,Saint Martin,"Current country or territory, name fixed",0,0,121
+SAINT MARTIN(FRENCH),MAF,Saint Martin,"Current country or territory, name fixed",38,0,0
+SALVADOR,SLV,El Salvador,"Current country or territory, name fixed",0,0,46
+SAMOA,WSM,Samoa,Current country or territory,298,0,208
+SAN MARINO,SMR,San Marino,Current country or territory,10,34,4
+SAO TOME AND PRINCIPE,STP,Sao Tome and Principe,Current country or territory,23,22,0
+SAUDI ARABIA,SAU,Saudi Arabia,Current country or territory,1272,5646,5194
+SCOTLAND,GBR,United Kingdom,Place within one country,0,0,3
+SENEGAL,SEN,Senegal,Current country or territory,20625,45052,993
+SERBIA,SRB,Serbia,Current country or territory,777,951,221
+SERBIA AND MONTENEGRO,,,Former state now split across several countries,94,0,11
+SERBIA MONTENEGRO,,,Former state now split across several countries,0,2710,0
+SEYCHELLES,SYC,Seychelles,Current country or territory,3,139,0
+SIERRA LEONE,SLE,Sierra Leone,Current country or territory,2005,9323,3392
+SINGAPORE,SGP,Singapore,Current country or territory,95,835,392
+SINT EUSTATIUS,BES,Caribbean Netherlands,"Current country or territory, name fixed",1,0,0
+SINT MAARTEN,SXM,Sint Maarten,Current country or territory,0,0,243
+SINT MAARTEN(DUTCH),SXM,Sint Maarten,"Current country or territory, name fixed",46,0,0
+SLOVAK REPUBLIC,SVK,Slovakia,Current country or territory,0,1569,301
+SLOVAKIA,SVK,Slovakia,Current country or territory,453,0,0
+SLOVENIA,SVN,Slovenia,Current country or territory,88,275,69
+SOLOMON ISLANDS,SLB,Solomon Islands,Current country or territory,19,15,0
+SOMALIA,SOM,Somalia,Current country or territory,6633,25011,6646
+SOUTH AFRICA,ZAF,South Africa,Current country or territory,1962,6375,1260
+SOUTH KOREA,KOR,"Korea, South",Current country or territory,4026,21386,45834
+SOUTH SUDAN,SSD,South Sudan,Current country or territory,1373,592,620
+SOUTH VIETNAM,VNM,Vietnam,Former state now within one country,0,0,2
+SOVIET UNION,,,Former state now split across several countries,0,6344,1776
+SPAIN,ESP,Spain,Current country or territory,8817,5331,1735
+SRI LANKA,LKA,Sri Lanka,Current country or territory,2639,19558,864
+ST. HELENA,SHN,"Saint Helena, Ascension, and Tristan da Cunha",Current country or territory,4,4,0
+"ST. KIITTS, WEST INDIES",KNA,Saint Kitts and Nevis,"Current country or territory, name fixed",0,1349,0
+ST. KITTS AND NEVIS,KNA,Saint Kitts and Nevis,Current country or territory,0,90,0
+ST. KITTS-NEVIS,KNA,Saint Kitts and Nevis,Current country or territory,314,0,212
+ST. LUCIA,LCA,Saint Lucia,Current country or territory,772,2362,1693
+ST. PIERRE AND MIQUELON,SPM,Saint Pierre and Miquelon,Current country or territory,5,2,0
+ST. VINCENT AND THE GRENADINES,VCT,Saint Vincent and the Grenadines,Current country or territory,0,1632,0
+ST. VINCENT-GRENADINES,VCT,Saint Vincent and the Grenadines,Current country or territory,313,0,827
+STATELESS,,,Not a place of origin,797,0,2
+STATELESS - ALIEN UNABLE TO NAME A COUNTRY,,,Not a place of origin,0,3444,0
+SUDAN,SDN,Sudan,Current country or territory,4092,9274,6456
+SURINAME,SUR,Suriname,Current country or territory,269,938,769
+SWAZILAND,SWZ,Eswatini,Current country or territory,0,104,15
+SWEDEN,SWE,Sweden,Current country or territory,801,1158,235
+SWITZERLAND,CHE,Switzerland,Current country or territory,200,579,141
+SYRIA,SYR,Syria,Current country or territory,2534,9933,29096
+TAIWAN,TWN,Taiwan,Current country or territory,1528,3328,1647
+TAJIKISTAN,TJK,Tajikistan,Current country or territory,4973,0,222
+TAJIKISTAN (TADZHIK),TJK,Tajikistan,Current country or territory,0,6648,0
+TANZANIA,TZA,Tanzania,Current country or territory,1013,3310,571
+THAILAND,THA,Thailand,Current country or territory,2658,9690,1347
+THE REPUBLIC OF PALAU,PLW,Palau,Current country or territory,0,390,0
+TIBET,CHN,China,Contested place the US recognizes as part of one country,0,0,3
+TOBAGO,TTO,Trinidad and Tobago,Current country or territory,0,0,6
+TOGO,TGO,Togo,Current country or territory,2513,6008,231
+TOKELAU,TKL,Tokelau,Current country or territory,0,10,1
+TONGA,TON,Tonga,Current country or territory,496,2280,387
+TOTAL,,,Not a place of origin,0,0,116
+TRINIDAD AND TOBAGO,TTO,Trinidad and Tobago,Current country or territory,3501,19071,12112
+TRUST TERRITORY OF THE PACIFIC ISLANDS,,,Former state now split across several countries,0,9,0
+TUNISIA,TUN,Tunisia,Current country or territory,1071,3131,43
+TURKEY,TUR,Turkey,Current country or territory,0,66500,0
+TURKIYE,TUR,Turkey,Current country or territory,29846,0,1613
+TURKMENISTAN,TKM,Turkmenistan,Current country or territory,465,2959,147
+TURKS AND CAICOS ISLANDS,TCA,Turks and Caicos Islands,Current country or territory,263,445,823
+TUVALU,TUV,Tuvalu,Current country or territory,0,3,22
+U. S. VIRGIN ISLANDS,VIR,"Virgin Islands, U.S.",Current country or territory,0,0,7
+UGANDA,UGA,Uganda,Current country or territory,863,8934,467
+UKRAINE,UKR,Ukraine,Current country or territory,6070,24716,259040
+UNITED ARAB EMIRATES,ARE,United Arab Emirates,Current country or territory,224,790,2307
+UNITED KINGDOM,GBR,United Kingdom,Current country or territory,7605,15729,3457
+UNITED STATES,USA,United States,Current country or territory,223,0,4648
+UNITED STATES OF AMERICA,USA,United States,Current country or territory,0,15,0
+UNKNOWN,,,Not a place of origin,5247,0,62468
+UNKNOWN NATIONALITY,,,Not a place of origin,0,2221,0
+UNLISTED ENTRY (ANY FOREIGN COUNTRY NOT LISTED),,,Not a place of origin,0,0,52895
+UPPER VOLTA,BFA,Burkina Faso,Current country or territory,0,17,0
+URUGUAY,URY,Uruguay,Current country or territory,1670,3748,12276
+USSR,,,Former state now split across several countries,604,0,0
+UZBEKISTAN,UZB,Uzbekistan,Current country or territory,26823,36329,1566
+VANUATU,VUT,Vanuatu,Current country or territory,25,134,1
+VATICAN CITY,VAT,Holy See,Current country or territory,0,0,1
+VENEZUELA,VEN,Venezuela,Current country or territory,507726,1028149,1396072
+VIETNAM,VNM,Vietnam,Current country or territory,29683,41718,495
+"VIRGIN ISLANDS, U.S.",VIR,"Virgin Islands, U.S.",Current country or territory,3,0,0
+WALLIS AND FUTUNA ISLANDS,WLF,Wallis and Futuna,Current country or territory,1,0,0
+WEST BANK,XWB,West Bank,Current country or territory,0,0,1
+WEST GERMANY,DEU,Germany,Former state now within one country,0,0,12
+WESTERN SAHARA,MAR,Morocco,Contested place the US recognizes as part of one country,1,109,0
+WESTERN SAMOA,WSM,Samoa,Current country or territory,2,1202,96
+YEMEN,YEM,Yemen,Current country or territory,1498,5857,7451
+YEMEN-ADEN,YEM,Yemen,Former state now within one country,0,0,40
+YEMEN-SANAA,YEM,Yemen,Former state now within one country,0,0,111
+YUGOSLAVIA,,,Former state now split across several countries,175,6637,230
+ZAIRE,COD,Congo (Kinshasa),Current country or territory,4,770,24
+ZAMBIA,ZMB,Zambia,Current country or territory,583,2058,1293
+ZIMBABWE,ZWE,Zimbabwe,Current country or territory,1370,5045,851
