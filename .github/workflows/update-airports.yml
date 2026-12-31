@@ -1,0 +1,73 @@
+name: Update CBP airports
+
+# Rebuilds data/airports-cbp-sf.parquet each month and opens or updates a pull
+# request if it changed. 
+
+on:
+  schedule:
+    - cron: "30 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-airports
+  cancel-in-progress: false
+
+jobs:
+  airports:
+    runs-on: [self-hosted]
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RENV_CONFIG_AUTOLOADER_ENABLED: "FALSE"
+      BRANCH: airports-update
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+          clean: true
+
+      - name: Check GDAL
+        run: |
+          ~/.local/bin/micromamba run -n gdal Rscript -e '
+            gdal <- sf::sf_extSoftVersion()[["GDAL"]]
+            if (numeric_version(gdal) < "3.12" || !"Parquet" %in% sf::st_drivers()$name) {
+              stop("The runner needs GDAL 3.12 or later with its Parquet driver; sf has ", gdal)
+            }
+          '
+
+      - name: Rebuild
+        run: |
+          set -euo pipefail
+          cp data/airports-cbp-sf.parquet "$RUNNER_TEMP/old.parquet"
+          ~/.local/bin/micromamba run -n gdal Rscript code/airports-cbp.R
+          ~/.local/bin/micromamba run -n gdal Rscript code/airports-cbp-diff.R "$RUNNER_TEMP/old.parquet" > "$RUNNER_TEMP/changes.md"
+          cat "$RUNNER_TEMP/changes.md"
+
+      # Each run replaces the branch, so the pull request shows every change since main
+      - name: Open or update the pull request
+        run: |
+          set -euo pipefail
+          open=$(gh pr list --state open --head "$BRANCH" --json number --jq '.[0].number // empty')
+          if [ ! -s "$RUNNER_TEMP/changes.md" ]; then
+            echo "No changes"
+            if [ -n "$open" ]; then
+              gh pr close "$open" --comment "The sources match main again."
+            fi
+            exit 0
+          fi
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git checkout -B "$BRANCH"
+          git add data/airports-cbp-sf.parquet
+          git commit -m "Update CBP airports"
+          git push --force origin "$BRANCH"
+          title="Airports update $(date +%Y-%m-%d)"
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --title "$title" --body-file "$RUNNER_TEMP/changes.md"
+          else
+            gh pr create --title "$title" --body-file "$RUNNER_TEMP/changes.md" --base main --head "$BRANCH"
+          fi

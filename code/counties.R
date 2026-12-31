@@ -26,7 +26,10 @@ stopifnot(
   !any(st_is_empty(counties_sf)),
   st_crs(counties_sf) == st_crs(4326),
   all(counties_sf$geoid %in% county_areas$geoid),
-  all(is.na(counties_sf$cbsa_geoid) | str_detect(counties_sf$cbsa_geoid, "^[0-9]{5}$")),
+  all(
+    is.na(counties_sf$cbsa_geoid) |
+      str_detect(counties_sf$cbsa_geoid, "^[0-9]{5}$")
+  ),
   all(is.na(counties_sf$csa_geoid) | !is.na(counties_sf$cbsa_geoid)),
   all(validUTF8(counties_sf$name)),
   !any(str_detect(counties_sf$name, "�")),
