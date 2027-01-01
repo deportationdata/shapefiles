@@ -17,8 +17,10 @@ sf_use_s2(FALSE)
 
 gnis <- st_read("data/gnis-populated-places-sf.parquet", quiet = TRUE)
 cells <- st_read("data/places-county-subdivisions-sf.parquet", quiet = TRUE)
-cell_xwalk <- arrow::read_parquet("data/places-county-subdivisions-xwalk.parquet")
-geoid_cell <- cell_xwalk |> select(geoid, cell_geoid)
+cell_xwalk <- arrow::read_parquet(
+  "data/places-county-subdivisions-xwalk.parquet"
+)
+geoid_cell <- select(cell_xwalk, geoid, cell_geoid)
 
 cell_attrs <-
   cells |>
@@ -146,8 +148,14 @@ xwalk <-
   inside |>
   st_drop_geometry() |>
   as_tibble() |>
-  rows_patch(by_tiger |> select(feature_id, cell_geoid, match), by = "feature_id") |>
-  rows_patch(nearest |> select(feature_id, cell_geoid, match), by = "feature_id") |>
+  rows_patch(
+    by_tiger |> select(feature_id, cell_geoid, match),
+    by = "feature_id"
+  ) |>
+  rows_patch(
+    nearest |> select(feature_id, cell_geoid, match),
+    by = "feature_id"
+  ) |>
   left_join(cell_attrs, by = "cell_geoid") |>
   select(
     feature_id,
@@ -177,8 +185,9 @@ arrow::write_parquet(
 )
 
 # ---- GNIS names on subdivision and county-remainder cells -------------------
-# One row per such cell, written to its own file. Names are ordered by the 2020 residents nearest each point (each populated
-# block goes to the cell's nearest point); that count is not a population.
+# One row per such cell, written to its own file. Names are ordered by the 2020
+# residents nearest each point (each populated block goes to the cell's nearest
+# point); that count is not a population.
 names_cell_types <- c("subdivision", "county_remainder")
 names_separator <- "; "
 
@@ -200,7 +209,13 @@ stopifnot(!any(str_detect(cell_points$name, fixed(str_trim(names_separator)))))
 block_points <-
   arrow::read_parquet(
     "data/blocks-xwalk.parquet",
-    col_select = c("pop20", "lat", "lon", "place_geoid", "county_subdivision_geoid")
+    col_select = c(
+      "pop20",
+      "lat",
+      "lon",
+      "place_geoid",
+      "county_subdivision_geoid"
+    )
   ) |>
   filter(coalesce(pop20, 0L) > 0) |>
   left_join(
@@ -215,7 +230,12 @@ block_points <-
       select(county_subdivision_geoid = geoid, subdivision_cell = cell_geoid),
     by = "county_subdivision_geoid"
   ) |>
-  transmute(cell_geoid = coalesce(place_cell, subdivision_cell), pop20, lat, lon) |>
+  transmute(
+    cell_geoid = coalesce(place_cell, subdivision_cell),
+    pop20,
+    lat,
+    lon
+  ) |>
   semi_join(cell_points, by = "cell_geoid")
 
 points_by_cell <-
@@ -233,7 +253,9 @@ nearest_residents <-
   group_modify(\(blocks, cell) {
     st_join(
       blocks,
-      points_by_cell |> semi_join(cell, by = "cell_geoid") |> select(feature_id),
+      points_by_cell |>
+        semi_join(cell, by = "cell_geoid") |>
+        select(feature_id),
       join = st_nearest_feature
     )
   }) |>

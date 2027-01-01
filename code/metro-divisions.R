@@ -23,7 +23,7 @@ divisions_sf <-
 
 metro_divisions_sf <-
   st_read("data/cbsas-sf.parquet", quiet = TRUE) |>
-  filter(!geoid %in% divisions_sf$cbsa_geoid) |>
+  filter(!geoid %in% pull(divisions_sf, cbsa_geoid)) |>
   transmute(geoid, name, namelsad, lsad, cbsa_geoid = geoid) |>
   bind_rows(divisions_sf) |>
   arrange(geoid)

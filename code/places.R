@@ -35,17 +35,18 @@ place_codes <-
 # The Census names a consolidated city minus its semi-independent municipalities
 # "<government> (balance)"; a display using short_name should footnote that.
 balance_short_names <- tribble(
-  ~geoid,    ~short_name,
-  "0947515", "Milford",      # minus Woodmont borough
-  "1303440", "Athens",       # minus Winterville and part of Bogart
-  "1304204", "Augusta",      # minus Hephzibah and Blythe
-  "1836003", "Indianapolis", # minus 4 cities and 11 included towns
-  "2148006", "Louisville",   # plus Louisville city; minus 83 other cities
-  "3011397", "Butte",        # minus Walkerville
-  "4752006", "Nashville",    # minus Belle Meade, Berry Hill, Forest Hills, Oak
-                             # Hill and parts of Goodlettsville and Ridgetop
+  ~geoid    , ~short_name                                   ,
+  "0947515" , "Milford"                                     , # minus Woodmont borough
+  "1303440" , "Athens"                                      , # minus Winterville and part of Bogart
+  "1304204" , "Augusta"                                     , # minus Hephzibah and Blythe
+  "1836003" , "Indianapolis"                                , # minus 4 cities and 11 included towns
+  "2148006" , "Louisville"                                  , # plus Louisville city; minus 83 other cities
+  "3011397" , "Butte"                                       , # minus Walkerville
+  # Nashville: minus Belle Meade, Berry Hill, Forest Hills, Oak Hill and parts
+  # of Goodlettsville and Ridgetop
+  "4752006" , "Nashville"                                   ,
   # 410 rural residents, with Tribune and Horace both outside: no short form
-  "2028412", "Greeley County unified government (balance)"
+  "2028412" , "Greeley County unified government (balance)"
 )
 
 pop_by_place <-

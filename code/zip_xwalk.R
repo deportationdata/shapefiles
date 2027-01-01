@@ -30,16 +30,29 @@ blocks <-
 zip_xwalk <-
   blocks |>
   mutate(
-    place_key = coalesce(place_geoid, str_c(str_sub(county_geoid, 1, 2), "99999"))
+    place_key = coalesce(
+      place_geoid,
+      str_c(str_sub(county_geoid, 1, 2), "99999")
+    )
   ) |>
-  pivot_longer(c(county_geoid, place_key), names_to = "geography", values_to = "code") |>
+  pivot_longer(
+    c(county_geoid, place_key),
+    names_to = "geography",
+    values_to = "code"
+  ) |>
   # the county always competes; the no-place code only where weight is population
   filter(geography == "county_geoid" | by_pop | !is.na(place_geoid)) |>
   summarise(weight = sum(weight), .by = c(zcta, geography, code)) |>
   arrange(zcta, geography, desc(weight), code) |>
   slice_head(n = 1, by = c(zcta, geography)) |>
   pivot_wider(id_cols = zcta, names_from = geography, values_from = code) |>
-  mutate(place_geoid = if_else(str_ends(place_key, "99999"), NA_character_, place_key)) |>
+  mutate(
+    place_geoid = if_else(
+      str_ends(place_key, "99999"),
+      NA_character_,
+      place_key
+    )
+  ) |>
   left_join(counties, by = "county_geoid") |>
   left_join(places, by = "place_geoid") |>
   transmute(zcta, stusps, county, county_geoid, place, place_geoid) |>
@@ -50,15 +63,17 @@ stopifnot(
   all(str_detect(zip_xwalk$zcta, "^\\d{5}$")),
   all(!is.na(zip_xwalk$stusps)),
   all(!is.na(zip_xwalk$county)),
-  "a winning place_geoid is missing from the CB places file" =
-    all(!is.na(zip_xwalk$place) | is.na(zip_xwalk$place_geoid)),
-  "zip_xwalk names contain non-UTF-8 bytes or U+FFFD" =
-    all(validUTF8(zip_xwalk$county)) &&
-      !any(str_detect(zip_xwalk$county, "�")) &&
-      all(validUTF8(na.omit(zip_xwalk$place))) &&
-      !any(str_detect(na.omit(zip_xwalk$place), "�")),
-  "no PR municipio retained its diacritic — encoding regression" =
-    any(zip_xwalk$county == utf8_literal("Añasco"))
+  "a winning place_geoid is missing from the CB places file" = all(
+    !is.na(zip_xwalk$place) | is.na(zip_xwalk$place_geoid)
+  ),
+  "zip_xwalk names contain non-UTF-8 bytes or U+FFFD" = all(
+    validUTF8(c(zip_xwalk$county, zip_xwalk$place)) &
+      !str_detect(c(zip_xwalk$county, zip_xwalk$place), "�"),
+    na.rm = TRUE # a ZCTA in no place
+  ),
+  "no PR municipio retained its diacritic — encoding regression" = any(
+    zip_xwalk$county == utf8_literal("Añasco")
+  )
 )
 # 2020 has ~33,650 ZCTAs
 stopifnot(between(n_distinct(zip_xwalk$zcta), 32000, 34000))

@@ -15,6 +15,12 @@ scripts=(
   places
   nationwide
   countries
+  countries-disputes
+  countries-disputed-areas
+  countries-disputed-hatch
+  census-closing-lines
+  border-zones
+  airports-cbp
   zip_xwalk
   county-subdivisions
   places-county-subdivisions
