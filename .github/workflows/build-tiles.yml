@@ -19,6 +19,7 @@ on:
     paths:
       - "data/*-sf.parquet"
       - "code/tiles.R"
+      - "code/detention-facilities.R"
       - ".github/workflows/build-tiles.yml"
 
 permissions:

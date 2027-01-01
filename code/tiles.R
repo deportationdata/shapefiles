@@ -7,10 +7,11 @@ source("code/utils.R")
 OUT_DIR <- "tiles"
 
 # `cols` ride the tiles as string properties, the first `key` of them the
-# feature's id: geoid, the Census identifier, or for countries country_code.
+# feature's id: geoid, the Census identifier, or the level's own code.
 # World maps open below zoom 2, so the countries' levels start at 0. With
 # `pixel_rule`, a feature enters at the zoom where it first covers a pixel; a
-# file with a `minzoom` column of its own says where each feature enters.
+# file with a `minzoom` column of its own says where each feature enters. A
+# `file` that is a script is run for its level rather than read from data/.
 LEVELS <- tribble(
   ~level                     , ~file                                   , ~cols                                                    , ~key , ~minzoom , ~maxzoom , ~pixel_rule , ~max_bytes ,
   "nationwide"               , "nationwide-sf.parquet"                 , c("geoid", "name")                                       ,    1 ,        2 ,        8 , FALSE       , NA         ,
@@ -29,7 +30,8 @@ LEVELS <- tribble(
   # a zone is one row on land and one on water
   "border_zones"             , "border-zones-sf.parquet"               , c("zone", "water", "name")                               ,    2 ,        2 ,       10 , FALSE       , NA         ,
   "border_zones_cbp"         , "border-zones-cbp-sf.parquet"           , c("zone", "water", "name")                               ,    2 ,        2 ,       10 , FALSE       , NA         ,
-  "airports_cbp"             , "airports-cbp-sf.parquet"               , c("airport_code", "name", "city", "stusps", "source")    ,    1 ,        2 ,       10 , FALSE       , NA
+  "airports_cbp"             , "airports-cbp-sf.parquet"               , c("airport_code", "name", "city", "stusps", "source")    ,    1 ,        2 ,       10 , FALSE       , NA         ,
+  "detention_facilities"     , "code/detention-facilities.R"           , c("detention_facility_code", "name", "city", "state")    ,    1 ,        2 ,       10 , FALSE       , NA
 )
 
 # The zoom at which a feature first covers a square CSS pixel: a MapLibre tile
@@ -81,6 +83,13 @@ check_tiles <- function(out, level, cols, minzoom, maxzoom, pixel_rule, x) {
   stopifnot(all(cols %in% names(probe)))
 }
 
+read_level <- function(file) {
+  if (str_ends(file, "\\.R")) {
+    return(pluck(source(file, local = TRUE), "value"))
+  }
+  st_read(file.path("data", file), quiet = TRUE)
+}
+
 build_level <- function(
   level,
   file,
@@ -92,7 +101,7 @@ build_level <- function(
   max_bytes
 ) {
   x <-
-    st_read(file.path("data", file), quiet = TRUE) |>
+    read_level(file) |>
     select(all_of(cols), any_of("minzoom")) |>
     mutate(across(all_of(cols), as.character))
   id <- select(st_drop_geometry(x), all_of(head(cols, key)))
